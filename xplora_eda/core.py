@@ -14,6 +14,7 @@ from .anomaly import robust_distance
 from .semantic import suggest_type
 from .covariance import covariance_screen
 from .multivariate import principal_components
+from .missing_investigation import investigate_missingness
 
 
 def _number(value):
@@ -176,7 +177,8 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
             time_column=None, frequency=None, max_lags=3, anomaly_threshold=None,
             semantic_sample_size=1000, covariance_threshold=None,
             group_column=None, max_time_groups=20, seasonal_lags=(),
-            trend=False, max_trend_points=500, pca_components=None):
+            trend=False, max_trend_points=500, pca_components=None, missing_investigation=False,
+            missing_min_group_rows=20, missing_max_fields=10, missing_max_candidates=20):
     """Profile a DataFrame or CSV without changing it.
 
     Value labels are omitted by default. Aggregate statistics can still disclose
@@ -316,8 +318,15 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
                                 threshold=anomaly_threshold) if anomaly_threshold is not None else None
     covariance = covariance_screen(sampled, [c for c in selected if c != target][:30], threshold=covariance_threshold) if covariance_threshold is not None else None
     pca = principal_components(sampled, [c for c in selected if c != target and c != group_column][:30], components=pca_components) if pca_components is not None else None
+    if type(missing_investigation) is not bool:
+        raise ValueError("missing_investigation must be boolean")
+    investigation = investigate_missingness(sampled, fields=list(frame),
+        numeric_columns=[c for c in frame if fields[c]["kind"] == "numeric"],
+        candidate_columns=eligible, min_pairs=missing_min_group_rows,
+        max_levels=max_category_levels, max_fields=missing_max_fields,
+        max_candidates=missing_max_candidates) if missing_investigation else None
     return Report({
-        "pca": pca, "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
+        "missing_investigation": investigation, "pca": pca, "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
         "rows": n, "columns": len(frame.columns), "duplicate_rows": duplicate_rows,
         "missing_cells": int(frame.isna().sum().sum()), "fields": fields,
         "correlation_columns": selected, "correlations": relationships,
@@ -335,5 +344,7 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
                      "max_lags": max_lags, "anomaly_threshold": anomaly_threshold,
                      "semantic_sample_size": semantic_sample_size, "covariance_threshold": covariance_threshold,
                      "group_column": group_column, "max_time_groups": max_time_groups,
-                     "seasonal_lags": list(seasonal_lags), "trend": trend, "max_trend_points": max_trend_points, "pca_components": pca_components},
+                     "seasonal_lags": list(seasonal_lags), "trend": trend, "max_trend_points": max_trend_points, "pca_components": pca_components, "missing_investigation": missing_investigation,
+                     "missing_min_group_rows": missing_min_group_rows, "missing_max_fields": missing_max_fields,
+                     "missing_max_candidates": missing_max_candidates},
     })

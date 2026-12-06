@@ -148,6 +148,23 @@ def render_html(s):
     for key, heading in (("temporal", "Time-series diagnostics"), ("multivariate_screening", "Multivariate screening"), ("covariance_screening", "Covariance-aware screening")):
         if s.get(key) is not None:
             extra += f'<section><h2>{heading}</h2><pre>{text(json.dumps(s[key], indent=2, ensure_ascii=False))}</pre></section>'
+    investigation = s.get("missing_investigation")
+    if investigation is not None:
+        blocks = []
+        for item in investigation["fields"]:
+            associations = _table(["Observed field", "Measure", "Association", "Missing group", "Observed group"],
+                                  [(a["column"], a["method"], number(a["coefficient"]),
+                                    number(a["missing_group_rows"]), number(a["observed_group_rows"]))
+                                   for a in item["observed_associations"]])
+            overlap = _table(["Other missing field", "Both missing", "Jaccard", "Phi"],
+                             [(a["column"], number(a["both_missing"]), number(a["jaccard"]), number(a["phi"]))
+                              for a in item["co_missing"]])
+            blocks.append(f'<details><summary>{text(item["column"])} · {share(item["missing_fraction"])} missing</summary>'
+                          f'<div class="detail"><h3>Observed-value associations</h3>{associations}'
+                          f'<h3>Co-missing fields</h3>{overlap}<p>{len(item["skipped"])} comparisons skipped; see JSON for reasons.</p></div></details>')
+        extra += '<section><h2>Missingness investigation</h2><p class="muted">' + text(
+            f'{investigation["sample_rows"]:,} sampled rows; {investigation["investigated_fields"]} fields examined. '
+            + investigation["interpretation"]) + '</p>' + ("".join(blocks) or "<p>No sampled fields contain missing values.</p>") + '</section>'
     pca = s.get("pca")
     if pca is not None:
         rows = [(str(c["component"]), share(c["explained_variance_fraction"]),

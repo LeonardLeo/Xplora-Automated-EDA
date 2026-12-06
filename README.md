@@ -144,3 +144,7 @@ The real-data integration workflow uses bundled scikit-learn datasets; no datase
 ## Release validation
 
 Reference checks compare reported correlations with SciPy and PCA variance fractions with scikit-learn on the Wine dataset. A separate compatibility workflow exercises older supported dependencies. Browser checks include automated WCAG A/AA rule checks with axe-core on expanded report sections. These complement, but do not replace, manual accessibility review. Runtime licence metadata is recorded alongside vulnerability audit artifacts; publication requires reviewing the actual licence notices and selecting the project licence.
+
+## Investigating missingness
+
+Use `analyse(data, missing_investigation=True)` to examine missingness indicators against other missing fields and observed numeric or categorical values. The report includes support counts, co-missing Jaccard and phi coefficients, mixed-type associations and reasons for skipped comparisons. It prioritises the most incomplete fields within a bounded relationship sample; the default requires at least 20 observed candidate values in each missing/observed group. Category labels remain hidden by default. These are descriptive associations, not tests that prove a missingness mechanism or authorise a cleaning decision.
