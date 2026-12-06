@@ -1,4 +1,4 @@
-name: Automated EDA library
+name: Xplora-Automated EDA
 on:
   push:
     branches: [main, portfolio/csv-profiling]
@@ -18,7 +18,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[test]'
       - run: python -m pytest -q
-      - run: automated-eda examples/example.csv --target sales --output results
+      - run: xplora-eda examples/example.csv --target sales --output results
       - uses: actions/upload-artifact@v4
         with:
           name: eda-report-${{ matrix.python }}

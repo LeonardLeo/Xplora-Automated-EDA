@@ -2,7 +2,7 @@ import json
 import numpy as np
 import pandas as pd
 import pytest
-from automated_eda import analyse
+from xplora_eda import analyse
 
 
 def test_api_nonmutation_and_relationships():

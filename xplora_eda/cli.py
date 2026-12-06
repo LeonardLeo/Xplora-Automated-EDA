@@ -4,7 +4,7 @@ from .core import analyse
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Create a local exploratory data report")
+    parser = argparse.ArgumentParser(description="Create a local Xplora EDA report")
     parser.add_argument("data", type=Path)
     parser.add_argument("--target")
     parser.add_argument("--separator", default=",")

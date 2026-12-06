@@ -149,14 +149,14 @@ class Report:
             "<pre>" + esc(json.dumps(s["target"], indent=2, ensure_ascii=False)) + "</pre>")
         content = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Exploratory data analysis</title><style>
+<title>Xplora-Automated EDA</title><style>
 body{{font:15px system-ui,sans-serif;max-width:1120px;margin:36px auto;padding:0 20px;color:#203043;background:#f6f8fb}}
 h1{{font-size:30px}} h2{{margin-top:32px}} .stats{{display:flex;gap:16px;flex-wrap:wrap}}
 .stat{{background:white;border:1px solid #dbe3eb;padding:18px;border-radius:10px;flex:1;min-width:130px}}
 .stat strong{{display:block;font-size:24px}} table{{border-collapse:collapse;width:100%;background:white}}
 th,td{{text-align:left;padding:10px;border-bottom:1px solid #dbe3eb;vertical-align:top;overflow-wrap:anywhere}}
 thead{{background:#e6edf4}} .scroll{{overflow:auto}} pre{{white-space:pre-wrap}} small{{color:#506276}}
-</style></head><body><h1>Exploratory data analysis</h1>
+</style></head><body><h1>Xplora-Automated EDA</h1>
 <div class="stats"><div class="stat">Rows<strong>{s['rows']:,}</strong></div>
 <div class="stat">Columns<strong>{s['columns']:,}</strong></div>
 <div class="stat">Missing cells<strong>{s['missing_cells']:,}</strong></div>

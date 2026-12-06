@@ -1,10 +1,12 @@
-# Automated Exploratory Data Analysis
+# Xplora-Automated EDA
 
-The first few steps in a data analysis project are often the same. Check the column types, look for missing or repeated records, examine the distributions and see which variables are related. The aim of this library is to make those checks available through one Python function, without making cleaning decisions on behalf of the person analysing the data.
+Xplora-Automated EDA is the exploratory data analysis component of Xplora, a broader Python library for working with data. It can be used on its own when a project needs a first look at a dataset: missing values, repeated records, distributions, relationships between variables and the target column.
 
 Pass a Pandas DataFrame or a CSV path to `analyse()`. It returns a report that can be inspected in Python, saved as JSON or opened as an HTML file. The analysis is performed locally; no data is sent to a web service.
 
 ## Installation and usage
+
+The standalone package uses the `xplora_eda` import namespace. This keeps it separate from the main Xplora library.
 
 From the repository root, using Python 3.10 or later:
 
@@ -15,7 +17,7 @@ python -m pytest -q
 
 ```python
 import pandas as pd
-from automated_eda import analyse
+from xplora_eda import analyse
 
 data = pd.read_csv("examples/example.csv")
 report = analyse(data, target="sales")
@@ -27,7 +29,7 @@ report.to_html("profile.html")
 Or use the command line:
 
 ```bash
-automated-eda examples/example.csv --target sales --output results
+xplora-eda examples/example.csv --target sales --output results
 ```
 
 ## What the report contains
