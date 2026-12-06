@@ -17,7 +17,8 @@ def run():
     frame = pd.concat([frame]*10, ignore_index=True)
     path = output / "responsive-report.html"
     analyse(frame, target="target", task="classification", missing_investigation=True,
-            missing_min_group_rows=3).to_html(path)
+            missing_min_group_rows=3, mixed_columns=(name,'category','target'),
+            subgroup_column='category',subgroup_fields=(name,'target'),subgroup_min_rows=3).to_html(path)
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         for width, height in ((1440, 900), (390, 844)):
@@ -47,8 +48,12 @@ def run():
             assert not errors and not external, (errors, external)
             page.screenshot(path=str(output / f"report-{width}.png"), full_page=True)
             assert page.get_by_role("heading", name="Missingness investigation").is_visible()
+            assert page.get_by_role("heading", name="Mixed-type relationships").is_visible()
+            assert page.get_by_role("heading", name="Subgroup exploration").is_visible()
             # Audit the real rendered document, including expanded sections.
             page.locator("details").evaluate_all("(nodes) => nodes.forEach(n => n.open = true)")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Expanded report overflow"
+            page.screenshot(path=str(output / f"expanded-report-{width}.png"),full_page=True)
             page.add_script_tag(path=os.environ["XPLORA_AXE_JS"])
             audit = page.evaluate("async () => await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa']}})")
             violations = [{"id": v["id"], "impact": v["impact"], "nodes": len(v["nodes"])} for v in audit["violations"]]
