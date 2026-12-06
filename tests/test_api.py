@@ -83,4 +83,4 @@ def test_export_and_html_escaping(tmp_path):
     content = r.to_html(html)
     assert json.loads(path.read_text())["rows"] == 3
     assert "<script>" not in content and "&lt;script&gt;" in content
-    assert html.read_text() == content
+    assert html.read_text(encoding="utf-8") == content

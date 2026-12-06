@@ -34,6 +34,12 @@ def run():
             assert summary.locator("..").get_attribute("open") is not None
             assert page.get_by_text("Type suggestion:", exact=False).count() >= 1
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), f"Horizontal page overflow at {width}px"
+            page.get_by_role("link", name="Relationships", exact=True).click()
+            heat = page.get_by_text("Pearson correlation heatmap", exact=True)
+            heat.focus()
+            page.keyboard.press("Enter")
+            assert page.get_by_role("table", name="Pearson coefficients and paired-row counts").is_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Heatmap overflow"
             assert not errors and not external, (errors, external)
             page.screenshot(path=str(output / f"report-{width}.png"), full_page=True)
             page.close()

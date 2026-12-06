@@ -76,6 +76,47 @@ def _profile(name, info):
             f'{suggestion}{numeric}{distribution}{dates}</div></details>')
 
 
+def _heatmaps(summary):
+    fields = summary["correlation_columns"][:15]
+    if len(fields) < 2:
+        return ""
+    sections = []
+    for method in summary["settings"]["methods"]:
+        pairs = {}
+        for item in summary["correlations"]:
+            if item["method"] == method:
+                pairs[(item["left"], item["right"])] = item
+                pairs[(item["right"], item["left"])] = item
+        rows = []
+        for left in fields:
+            cells = [f'<th scope="row">{text(left)}</th>']
+            for right in fields:
+                item = pairs.get((left, right))
+                if left == right:
+                    cells.append('<td class="heat-none" aria-label="Self comparison omitted">—</td>')
+                    continue
+                if item is None or item["coefficient"] is None:
+                    cells.append('<td class="heat-none" aria-label="Undefined association">N/A</td>')
+                    continue
+                value = max(-1., min(1., item["coefficient"]))
+                # Pale backgrounds and dark text ensure the sign is never conveyed by colour alone.
+                rgb = (31, 105, 151) if value >= 0 else (180, 83, 9)
+                weight = abs(value)*.34
+                shade = tuple(round(255*(1-weight)+v*weight) for v in rgb)
+                label = f"{left} and {right}: {value:.3f}; {item['paired_rows']} paired rows"
+                cells.append(f'<td style="background:rgb{shade}" title="{text(label)}">'
+                             f'<strong>{value:+.2f}</strong><small>{number(item["paired_rows"])} pairs</small></td>')
+            rows.append("<tr>"+"".join(cells)+"</tr>")
+        headers = "".join(f'<th scope="col">{text(name)}</th>' for name in fields)
+        sections.append(f'<details><summary>{text(method.title())} correlation heatmap</summary><div class="detail">'
+                        '<div class="scroll heat-scroll" tabindex="0" role="region" aria-label="Correlation matrix, scroll horizontally">'
+                        f'<table class="heat"><caption>{text(method.title())} coefficients and paired-row counts</caption>'
+                        f'<thead><tr><th scope="col">Field</th>{headers}</tr></thead><tbody>{"".join(rows)}</tbody></table></div></div></details>')
+    return ('<p class="muted">Blue: positive; amber: negative. Values and paired counts appear in each cell. '
+            f'First {len(fields)} of {len(summary["correlation_columns"])} eligible fields. '
+            'Self-comparisons and undefined values are distinguished.</p>'+"".join(sections))
+
+
 def render_html(s):
     missing = sorted(s["fields"].items(), key=lambda item: item[1]["missing"], reverse=True)[:20]
     missing_bars = _bars([(name, info["missing_fraction"], share(info["missing_fraction"])) for name, info in missing])
@@ -137,7 +178,7 @@ details{{border:1px solid var(--line);border-radius:8px;margin:9px 0;overflow:hi
 summary .muted{{display:inline-block;font-weight:400;margin-left:12px;font-size:13px}}.detail{{padding:0 16px 16px;min-width:0;overflow-wrap:anywhere}}
 .tag{{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:2px 8px;margin:2px 5px 2px 0;font-size:12px;color:var(--muted)}}
 .finding{{border-bottom:1px solid var(--line);padding:10px 0}}.finding p{{margin:4px 0}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}
-a:focus-visible,summary:focus-visible{{outline:3px solid #176c82;outline-offset:3px}}footer{{color:var(--muted);font-size:13px;margin-top:25px}}@media(max-width:520px){{main{{padding:14px 10px}}section{{padding:14px}}.bar-row{{grid-template-columns:1fr 1fr 60px;gap:6px}}}}
+.heat th,.heat td{{min-width:100px;text-align:center;font-variant-numeric:tabular-nums}}.heat th{{max-width:180px;overflow-wrap:anywhere}}.heat td small{{display:block;font-size:11px}}.heat-none{{background:#edf3f7}}.heat caption{{text-align:left;padding:8px;color:var(--muted)}}a:focus-visible,summary:focus-visible,.heat-scroll:focus-visible{{outline:3px solid #176c82;outline-offset:3px}}footer{{color:var(--muted);font-size:13px;margin-top:25px}}@media(max-width:520px){{main{{padding:14px 10px}}section{{padding:14px}}.bar-row{{grid-template-columns:1fr 1fr 60px;gap:6px}}}}
 </style></head><body><main><header><div class="eyebrow">Xplora · exploratory analysis</div><h1>Xplora-Automated EDA</h1>
 <p class="muted">Dataset profile and descriptive diagnostics. No source data is changed.</p>
 <nav aria-label="Report sections"><a href="#quality">Data quality</a><a href="#columns">Columns</a><a href="#relationships">Relationships</a><a href="#target">Target</a></nav></header>
@@ -147,7 +188,7 @@ a:focus-visible,summary:focus-visible{{outline:3px solid #176c82;outline-offset:
 <h3>Missingness patterns</h3><p class="muted">Selected fields; {number(s["missingness"]["sample_rows"])} rows examined.</p>{patterns}
 <h3>Suggested checks</h3>{findings or '<p class="muted">No configured screening flags were triggered.</p>'}</section>
 <section id="columns"><h2>Column profiles</h2><p class="muted">Expand a column to see its statistics.</p>{profiles or '<p>No columns.</p>'}</section>
-<section id="relationships"><h2>Numeric relationships</h2><p class="muted">Up to {number(s["relationship_rows"])} sampled rows, using pairwise finite observations. Associations are not causal evidence.</p>{corr_table}</section>
+<section id="relationships"><h2>Numeric relationships</h2><p class="muted">Up to {number(s["relationship_rows"])} sampled rows, using pairwise finite observations. Associations are not causal evidence.</p>{_heatmaps(s)}{corr_table}</section>
 <section id="target"><h2>Target overview</h2>{target_html}</section>
 {extra}<section><h2>Analysis settings</h2><pre>{settings}</pre></section>
 <footer>Generated locally. Aggregate information, column names and optional category labels may still be sensitive. Review before sharing.</footer></main></body></html>"""
