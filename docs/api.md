@@ -1,0 +1,88 @@
+# Xplora-Automated EDA: API reference
+
+## Input and output
+
+    from xplora_eda import analyse
+
+    report = analyse(data)
+    summary = report.to_dict()
+    report.to_json("profile.json")
+    report.to_html("profile.html")
+
+Pass a pandas DataFrame or an uncompressed UTF-8 CSV path. Column names must be unique nonempty strings. Full EDA requires the input to fit in memory. CSV record widths are validated before loading; explicit DataFrame dtypes are recommended for identifiers and datetimes.
+
+The report contains aggregate column statistics, quality observations, relationships, optional target and time-series diagnostics, and the settings used. Category and group labels are omitted by default. Column names and aggregates may still be sensitive. Exports replace existing files, so choose their destinations carefully.
+
+## Options for analyse()
+
+All options after data are keyword-only.
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| target | None | Name of the outcome column |
+| task | None | exploration, classification, regression or forecasting |
+| separator | comma | CSV delimiter |
+| top | 5 | Maximum leading category frequencies |
+| include_values | False | Include category and group labels |
+| methods | pearson, spearman | Numeric correlation methods |
+| min_pairs | 3 | Minimum paired observations for relationships |
+| max_correlation_columns | 30 | Bound selected numeric fields; 2–200 |
+| max_relationship_rows | 50000 | Deterministic relationship sample limit |
+| max_category_levels | 30 | Bound categorical association tables; 2–100 |
+| random_state | 42 | Relationship and semantic sampling seed |
+| max_input_rows | 2000000 | Input row budget |
+| max_input_cells | 20000000 | Input cell budget |
+| semantic_sample_size | 1000 | Nonmissing type-suggestion sample limit, up to 10000 |
+| anomaly_threshold | None | Enable MAD-scaled multivariate distance |
+| covariance_threshold | None | Enable regularised covariance-aware screening |
+| time_column | None | Explicit datetime column |
+| frequency | None | Positive fixed elapsed interval such as 1h |
+| max_lags | 3 | Number of consecutive lag steps; 1–24 |
+| group_column | None | Group identifier for independent series |
+| max_time_groups | 20 | Largest groups examined; 1–100 |
+| seasonal_lags | empty tuple | At most 12 additional candidate lags, up to 10000 |
+| trend | False | Optional bounded Theil–Sen trend and residual phase diagnostics |
+| max_trend_points | 500 | Points used for trend fitting; 3–1000 |
+
+Numeric summaries describe all rows. Relationships use the configured deterministic sample, pairwise finite observations and disclosed sample counts. Time-series diagnostics operate on selected numeric fields across full selected groups; they are not computed from the relationship sample. Trend phase periods are capped at 1000 when trend is enabled.
+
+## Interpret the diagnostics
+
+- Missing values and infinities are counted separately. IQR flags are screening observations, not deletion rules.
+- Semantic types are suggestions; the input is not recast.
+- Pearson and Spearman measure different forms of numeric association. Mixed-type associations use Cramér's V or eta squared; these scores are not causal estimates.
+- Target diagnostics treat numeric class labels as categories when task is classification.
+- MAD-based distance ignores covariance. The covariance method uses regularised estimates from a trimmed complete-case reference within the same sample. Both are exploratory heuristics, not production detectors or error probabilities.
+- Exact elapsed-time lag relationships do not bridge gaps by row position. Repeated timestamps suppress lag and trend calculations for that series. Trend slopes describe change per step, and phase summaries require at least two observations per phase. In-sample phase variation reduction is not a formal seasonality test.
+- Computational limits do not guarantee memory usage. String lengths, native allocations, time-series group sizes and optional operations affect cost.
+
+## Streaming CSV token audit
+
+    from xplora_eda import inspect_csv
+    overview = inspect_csv("large.csv", missing_tokens=("", "NA"))
+
+Options: separator (comma), max_columns (1000), max_field_chars (1000000), missing_tokens (tuple containing the empty string).
+
+This counts logical rows and literal missing tokens, finite numeric tokens, nonfinite numeric tokens and other values. It does not compute full-table distributions, distinct counts or correlations. The CSV parser may reject long fields before the configured length check.
+
+## Command line
+
+    xplora-eda examples/example.csv --target sales --output results
+
+The CLI exposes target, task, separator, max-relationship-rows, include-values and output. Use the Python API for the full set of optional diagnostics.
+
+## Example: grouped operational data
+
+    import pandas as pd
+    from xplora_eda import analyse
+
+    data = pd.DataFrame({
+        "station": ["a"]*8 + ["b"]*8,
+        "time": list(pd.date_range("2025-01-01", periods=8, freq="h"))*2,
+        "energy": [10, 12, 10, 12, 11, 13, 11, 13]*2,
+    })
+    report = analyse(data, time_column="time", group_column="station",
+                     frequency="1h", trend=True, seasonal_lags=(2,))
+    report.to_html("stations.html")
+
+The invented data illustrates independent series, a two-step recurring pattern and explicit trend settings. It is not evidence of real network behaviour.

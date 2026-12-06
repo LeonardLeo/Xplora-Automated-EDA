@@ -124,3 +124,7 @@ report = analyse(data, time_column="timestamp", frequency="1h",
 ```
 
 The optional Theil–Sen trend estimates change per elapsed step, rather than per row, using at most the configured number of deterministically sampled finite observations. On a fixed aligned grid, residuals after detrending are summarised by seasonal phase. Each phase must have at least two observations before the profile is reported. The phase medians and in-sample residual variation reduction describe the supplied series; they are not a forecasting model, a formal seasonality test or evidence of out-of-sample predictability. Phase periods are limited to 1,000 steps, and duplicate timestamps suppress lag and trend analysis. Grouped time-series analysis applies these rules independently.
+
+## API reference
+
+See [the API reference](docs/api.md) for the complete option list, returned report structure, interpretation notes and a grouped time-series example. The Python 3.11 workflow also builds a source distribution and wheel, checks package metadata and installs the wheel in a clean virtual environment. Development artifacts are not published to PyPI.

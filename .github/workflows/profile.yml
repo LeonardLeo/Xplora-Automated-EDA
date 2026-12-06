@@ -30,6 +30,23 @@ jobs:
           python -m pip install 'playwright>=1.50,<2'
           python -m playwright install --with-deps chromium
           python tests/browser_report.py
+      - name: Build and check distributions
+        if: matrix.python == '3.11'
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+          python -m venv /tmp/eda-package-check
+          /tmp/eda-package-check/bin/python -m pip install dist/*.whl
+          cp examples/example.csv /tmp/xplora-example.csv
+          cd /tmp
+          /tmp/eda-package-check/bin/xplora-eda xplora-example.csv --target sales --output xplora-installed-results
+          /tmp/eda-package-check/bin/python -c "import xplora_eda; import json; assert json.load(open('xplora-installed-results/profile.json'))['rows'] > 0"
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.11'
+        with:
+          name: xplora-eda-development-distributions
+          path: dist/
       - uses: actions/upload-artifact@v4
         with:
           name: eda-report-${{ matrix.python }}
