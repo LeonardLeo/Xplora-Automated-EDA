@@ -1,6 +1,5 @@
 """Local exploratory data analysis for tabular data."""
 from dataclasses import dataclass
-from html import escape
 from pathlib import Path
 import csv
 import json
@@ -9,6 +8,7 @@ import math
 import numpy as np
 import pandas as pd
 from .diagnostics import missingness, target_associations
+from .report import render_html
 
 
 def _number(value):
@@ -66,6 +66,29 @@ def _numeric(values):
         stats["iqr_outliers"] = int(((finite < q1 - 1.5 * iqr) |
                                      (finite > q3 + 1.5 * iqr)).sum())
     return stats
+
+
+def _histogram(values, bins=12):
+    finite = values.replace([np.inf, -np.inf], np.nan).dropna().to_numpy(dtype=float)
+    if not len(finite):
+        return {"edges": [], "counts": []}
+    low, high = float(finite.min()), float(finite.max())
+    if low == high:
+        return {"edges": [low, high], "counts": [len(finite)]}
+    scale = max(abs(low), abs(high))
+    counts, edges = np.histogram(finite/scale, bins=bins)
+    return {"edges": (edges*scale).tolist(), "counts": counts.tolist()}
+
+
+_RECOMMENDATIONS = {
+    "all_missing": "Confirm whether this field is expected and whether its source is available.",
+    "constant_nonmissing": "Check whether the field should vary; a constant may have limited predictive information.",
+    "high_missingness": "Investigate the missingness mechanism and collection process before choosing a treatment.",
+    "nonfinite_values": "Review division, overflow and source-system error codes; do not treat infinity as zero.",
+    "iqr_outliers": "Inspect flagged values and domain limits. Unusual observations may be valid.",
+    "high_cardinality_possible_identifier": "Check whether this field identifies individuals or records before using it as a feature.",
+    "not_profiled_numerically": "Review the field type and choose a domain-appropriate representation.",
+}
 
 
 def _kind(series):
@@ -135,53 +158,7 @@ class Report:
         return output
 
     def to_html(self, path=None):
-        def esc(value):
-            return escape(str(value), quote=True)
-
-        s = self.summary
-        rows = []
-        for name, info in s["fields"].items():
-            missing = info["missing_fraction"]
-            percentage = "N/A" if missing is None else f"{missing:.1%}"
-            numeric = info.get("numeric", {})
-            details = [f"{k}: {v:.4g}" for k, v in numeric.items()
-                       if isinstance(v, (float, int))]
-            if "date_range" in info:
-                details.append("Date range: " + str(info["date_range"]))
-            rows.append(f"<tr><th>{esc(name)}</th><td>{esc(info['kind'])}</td>"
-                        f"<td>{info['missing']} ({percentage})</td><td>{info['distinct']}</td>"
-                        f"<td>{esc('; '.join(info['flags']))}</td>"
-                        f"<td>{esc('; '.join(details))}</td></tr>")
-        pairs = "".join(f"<tr><td>{esc(p['left'])}</td><td>{esc(p['right'])}</td>"
-                        f"<td>{esc(p['method'])}</td><td>{p['coefficient']:.3f}</td>"
-                        f"<td>{p['paired_rows']}</td></tr>"
-                        for p in s["correlations"] if p["coefficient"] is not None)
-        warnings = "".join(f"<li>{esc(w)}</li>" for w in s["warnings"])
-        target = "<p>No target supplied.</p>" if s["target"] is None else (
-            "<pre>" + esc(json.dumps(s["target"], indent=2, ensure_ascii=False)) + "</pre>")
-        content = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xplora-Automated EDA</title><style>
-body{{font:15px system-ui,sans-serif;max-width:1120px;margin:36px auto;padding:0 20px;color:#203043;background:#f6f8fb}}
-h1{{font-size:30px}} h2{{margin-top:32px}} .stats{{display:flex;gap:16px;flex-wrap:wrap}}
-.stat{{background:white;border:1px solid #dbe3eb;padding:18px;border-radius:10px;flex:1;min-width:130px}}
-.stat strong{{display:block;font-size:24px}} table{{border-collapse:collapse;width:100%;background:white}}
-th,td{{text-align:left;padding:10px;border-bottom:1px solid #dbe3eb;vertical-align:top;overflow-wrap:anywhere}}
-thead{{background:#e6edf4}} .scroll{{overflow:auto}} pre{{white-space:pre-wrap}} small{{color:#506276}}
-</style></head><body><h1>Xplora-Automated EDA</h1>
-<div class="stats"><div class="stat">Rows<strong>{s['rows']:,}</strong></div>
-<div class="stat">Columns<strong>{s['columns']:,}</strong></div>
-<div class="stat">Missing cells<strong>{s['missing_cells']:,}</strong></div>
-<div class="stat">Repeated rows<strong>{s['duplicate_rows']:,}</strong></div></div>
-<h2>Data quality observations</h2><ul>{warnings or '<li>No dataset-level flags.</li>'}</ul>
-<h2>Column profiles</h2><div class="scroll"><table><thead><tr><th>Column</th><th>Type</th>
-<th>Missing</th><th>Distinct</th><th>Flags</th><th>Statistics</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
-<h2>Numeric relationships</h2><small>Pairwise complete finite observations; not causal evidence.</small>
-<div class="scroll"><table><thead><tr><th>First</th><th>Second</th><th>Method</th><th>Coefficient</th>
-<th>Paired rows</th></tr></thead><tbody>{pairs}</tbody></table></div>
-<h2>Missingness patterns</h2><pre>{esc(json.dumps(s["missingness"], indent=2, ensure_ascii=False))}</pre>
-<h2>Target overview</h2>{target}<p><small>Report contains aggregate dataset information. Review before sharing.</small></p>
-</body></html>"""
+        content = render_html(self.summary)
         if path is not None:
             Path(path).write_text(content, encoding="utf-8")
         return content
@@ -242,6 +219,7 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
         if kind == "numeric":
             stats = _numeric(series)
             info["numeric"] = stats
+            info["histogram"] = _histogram(series)
             if stats["nonfinite_count"]:
                 info["flags"].append("nonfinite_values")
             if stats["iqr_outliers"]:
@@ -311,6 +289,8 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
         "missing_cells": int(frame.isna().sum().sum()), "fields": fields,
         "correlation_columns": selected, "correlations": relationships,
         "target": target_info, "missingness": patterns,
+        "findings": [{"column": name, "code": flag, "recommendation": _RECOMMENDATIONS[flag]}
+                     for name, info in fields.items() for flag in info["flags"]],
         "relationship_rows": len(sampled), "task": task,
         "warnings": warnings,
         "settings": {"top": top, "include_values": include_values, "min_pairs": min_pairs,

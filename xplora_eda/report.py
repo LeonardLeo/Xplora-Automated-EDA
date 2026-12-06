@@ -1,0 +1,138 @@
+"""Standalone HTML report with escaped content and no external assets."""
+from html import escape
+import math
+import json
+
+
+def text(value):
+    return escape(str(value), quote=True)
+
+
+def number(value):
+    if value is None:
+        return "N/A"
+    if isinstance(value, bool):
+        return str(value)
+    if isinstance(value, int):
+        return f"{value:,}"
+    if isinstance(value, float):
+        return f"{value:.4g}"
+    return text(value)
+
+
+def share(value):
+    return "N/A" if value is None else f"{value:.1%}"
+
+
+def _bars(values):
+    if not values:
+        return '<p class="muted">No observations to display.</p>'
+    rows = []
+    for label, fraction, displayed in values:
+        width = 0 if fraction is None else max(0, min(100, fraction * 100))
+        rows.append(f'<div class="bar-row"><span>{text(label)}</span>'
+                    f'<div class="track"><div class="bar" style="width:{width:.3f}%"></div></div>'
+                    f'<strong>{text(displayed)}</strong></div>')
+    return "".join(rows)
+
+
+def _table(headers, rows):
+    if not rows:
+        return '<p class="muted">No eligible results.</p>'
+    return ('<div class="scroll"><table><thead><tr>' +
+            "".join(f"<th scope='col'>{text(v)}</th>" for v in headers) +
+            "</tr></thead><tbody>" +
+            "".join("<tr>" + "".join(f"<td>{text(v)}</td>" for v in row) + "</tr>" for row in rows) +
+            "</tbody></table></div>")
+
+
+def _profile(name, info):
+    rows = [(k.replace("_", " "), number(v)) for k, v in info.get("numeric", {}).items()]
+    numeric = _table(["Statistic", "Value"], rows) if rows else ""
+    histogram = info.get("histogram")
+    distribution = ""
+    if histogram and histogram["counts"]:
+        counts = histogram["counts"]
+        edges = histogram["edges"]
+        distribution = '<h4>Distribution</h4>' + _bars([
+            (f"{number(edges[i])} to {number(edges[i+1])}", count / max(counts) if max(counts) else 0, number(count))
+            for i, count in enumerate(counts)
+        ]) + '<p class="muted">Bar lengths are relative to the largest bin; labels show the bin bounds and counts.</p>'
+    elif info.get("top_counts"):
+        counts = info["top_counts"]
+        labels = [v["value"] for v in info.get("top_values", [])]
+        distribution = '<h4>Leading category frequencies</h4>' + _bars([
+            (labels[i] if i < len(labels) else f"Category {i+1}",
+             c / max(counts), number(c)) for i, c in enumerate(counts)])
+    dates = ""
+    if "date_range" in info:
+        dates = _table(["Earliest", "Latest"], [(info["date_range"]["min"], info["date_range"]["max"])])
+    flags = "".join(f'<span class="tag">{text(v.replace("_"," "))}</span>' for v in info["flags"])
+    return (f'<details><summary><span>{text(name)}</span>'
+            f'<span class="muted">{text(info["kind"])} · {share(info["missing_fraction"])} missing</span></summary>'
+            f'<div class="detail"><p>{flags}</p><p>Distinct non-missing values: <strong>{number(info["distinct"])}</strong></p>'
+            f'{numeric}{distribution}{dates}</div></details>')
+
+
+def render_html(s):
+    missing = sorted(s["fields"].items(), key=lambda item: item[1]["missing"], reverse=True)[:20]
+    missing_bars = _bars([(name, info["missing_fraction"], share(info["missing_fraction"])) for name, info in missing])
+    warnings = "".join(f"<li>{text(w)}</li>" for w in s["warnings"])
+    findings = "".join(f'<div class="finding"><strong>{text(f["column"])}</strong> '
+                       f'<span class="tag">{text(f["code"].replace("_"," "))}</span>'
+                       f'<p>{text(f["recommendation"])}</p></div>' for f in s.get("findings", []))
+    profiles = "".join(_profile(name, info) for name, info in s["fields"].items())
+    correlations = sorted(s["correlations"], key=lambda p: abs(p["coefficient"] or 0), reverse=True)
+    corr_table = _table(["First", "Second", "Method", "Coefficient", "Paired rows"],
+                        [(p["left"], p["right"], p["method"], number(p["coefficient"]), number(p["paired_rows"]))
+                         for p in correlations])
+    patterns = _table(["Missing fields", "Rows"], [(", ".join(p["missing_columns"]) or "None", number(p["rows"]))
+                      for p in s["missingness"]["patterns"]])
+    target = s.get("target")
+    target_html = '<p class="muted">No target supplied.</p>'
+    if target is not None:
+        target_html = (f'<p><strong>{text(target["name"])}</strong> · {text(target["kind"])} · '
+                       f'{number(target["distinct"])} distinct values · {number(target["missing"])} missing</p>'
+                       + (f'<p>Largest class share: <strong>{share(target["largest_class_fraction"])}</strong></p>'
+                          if "largest_class_fraction" in target else "")
+                       + _table(["Feature", "Method", "Coefficient", "Paired rows"],
+                                [(p["column"], p["method"], number(p["coefficient"]), number(p["paired_rows"]))
+                                 for p in target.get("associations", [])])
+                       + '<details><summary>Skipped comparisons</summary><div class="detail">'
+                       + _table(["Feature", "Reason"], [(p["column"], p["reason"]) for p in target.get("skipped", [])])
+                       + '</div></details>')
+    settings = text(json.dumps(s["settings"], indent=2, ensure_ascii=False))
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xplora-Automated EDA</title><style>
+:root{{color-scheme:light;--ink:#18324a;--muted:#526779;--line:#dae3eb;--paper:#fff;--accent:#176c82}}
+*{{box-sizing:border-box}}body{{margin:0;background:#f2f6f9;color:var(--ink);font:15px/1.55 system-ui,sans-serif}}
+main{{max-width:1180px;margin:auto;padding:30px 22px 60px}}header{{border-bottom:1px solid var(--line);padding:8px 0 24px}}
+h1{{font-size:clamp(26px,4vw,38px);letter-spacing:-.035em;margin:8px 0}}h2{{font-size:22px;margin:0 0 16px}}h4{{margin:18px 0 10px}}
+.eyebrow{{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--accent);text-transform:uppercase}}
+.muted{{color:var(--muted)}}nav{{display:flex;gap:16px;flex-wrap:wrap;margin-top:18px}}nav a{{color:var(--accent);text-decoration:underline}}
+.metrics{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:24px 0}}
+.metric,section{{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px}}
+.metric strong{{font-size:30px;display:block;line-height:1.2;letter-spacing:-.04em}}section{{margin:18px 0}}
+.bar-row{{display:grid;grid-template-columns:minmax(110px,1.3fr) 3fr minmax(64px,.7fr);gap:12px;align-items:center;margin:10px 0;overflow-wrap:anywhere}}
+.bar-row strong{{text-align:right;font-variant-numeric:tabular-nums}}.track{{height:13px;background:#e5edf3;border-radius:4px;overflow:hidden}}
+.bar{{height:100%;background:var(--accent);border-radius:4px}}.scroll{{overflow:auto}}table{{border-collapse:collapse;width:100%;font-size:14px}}
+td,th{{border-bottom:1px solid var(--line);text-align:left;padding:10px 12px;vertical-align:top;overflow-wrap:anywhere}}thead{{background:#edf3f7}}
+details{{border:1px solid var(--line);border-radius:8px;margin:9px 0;overflow:hidden}}summary{{cursor:pointer;padding:13px 16px;font-weight:600}}
+summary .muted{{display:inline-block;font-weight:400;margin-left:12px;font-size:13px}}.detail{{padding:0 16px 16px}}
+.tag{{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:2px 8px;margin:2px 5px 2px 0;font-size:12px;color:var(--muted)}}
+.finding{{border-bottom:1px solid var(--line);padding:10px 0}}.finding p{{margin:4px 0}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}
+footer{{color:var(--muted);font-size:13px;margin-top:25px}}@media(max-width:520px){{main{{padding:14px 10px}}section{{padding:14px}}.bar-row{{grid-template-columns:1fr 1fr 60px;gap:6px}}}}
+</style></head><body><main><header><div class="eyebrow">Xplora · exploratory analysis</div><h1>Xplora-Automated EDA</h1>
+<p class="muted">Dataset profile and descriptive diagnostics. No source data is changed.</p>
+<nav aria-label="Report sections"><a href="#quality">Data quality</a><a href="#columns">Columns</a><a href="#relationships">Relationships</a><a href="#target">Target</a></nav></header>
+<div class="metrics"><div class="metric">Rows<strong>{number(s["rows"])}</strong></div><div class="metric">Columns<strong>{number(s["columns"])}</strong></div>
+<div class="metric">Missing cells<strong>{number(s["missing_cells"])}</strong></div><div class="metric">Repeated rows<strong>{number(s["duplicate_rows"])}</strong></div></div>
+<section id="quality"><h2>Data quality</h2><ul>{warnings or "<li>No dataset-level flags.</li>"}</ul><h3>Missing values by column</h3>{missing_bars}
+<h3>Missingness patterns</h3><p class="muted">Selected fields; {number(s["missingness"]["sample_rows"])} rows examined.</p>{patterns}
+<h3>Suggested checks</h3>{findings or '<p class="muted">No configured screening flags were triggered.</p>'}</section>
+<section id="columns"><h2>Column profiles</h2><p class="muted">Expand a column to see its statistics.</p>{profiles or '<p>No columns.</p>'}</section>
+<section id="relationships"><h2>Numeric relationships</h2><p class="muted">Up to {number(s["relationship_rows"])} sampled rows, using pairwise finite observations. Associations are not causal evidence.</p>{corr_table}</section>
+<section id="target"><h2>Target overview</h2>{target_html}</section>
+<section><h2>Analysis settings</h2><pre>{settings}</pre></section>
+<footer>Generated locally. Aggregate information, column names and optional category labels may still be sensitive. Review before sharing.</footer></main></body></html>"""
