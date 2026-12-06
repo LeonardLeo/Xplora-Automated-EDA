@@ -3,13 +3,16 @@ import numpy as np
 import pandas as pd
 
 
-def temporal_profile(frame, time_column, *, value_columns=(), frequency=None, max_lags=3):
+def temporal_profile(frame, time_column, *, value_columns=(), frequency=None, max_lags=3, seasonal_lags=()):
     if time_column not in frame:
         raise ValueError("Time column not found")
     if not pd.api.types.is_datetime64_any_dtype(frame[time_column]):
         raise ValueError("Time column must be explicitly parsed as datetime")
     if not isinstance(max_lags, int) or not 1 <= max_lags <= 24:
         raise ValueError("max_lags must be between 1 and 24")
+    if any(isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 10000 for v in seasonal_lags) or len(seasonal_lags) > 12:
+        raise ValueError("Specify at most 12 seasonal lags between 1 and 10000")
+    lags = sorted(set(range(1, max_lags + 1)) | set(seasonal_lags))
     if len(value_columns) > 30 or len(set(value_columns)) != len(value_columns):
         raise ValueError("Specify at most 30 distinct numeric value columns")
     for name in value_columns:
@@ -30,7 +33,7 @@ def temporal_profile(frame, time_column, *, value_columns=(), frequency=None, ma
               "frequency": str(step) if step is not None else None,
               "intervals_longer_than_frequency": int((gaps > step).sum()) if step is not None else None,
               "intervals_off_grid": int(((gaps % step) != pd.Timedelta(0)).sum()) if step is not None else None,
-              "lag_associations": [], "warnings": []}
+              "lag_associations": [], "seasonal_lags": list(seasonal_lags), "warnings": []}
     if repeated:
         result["warnings"].append("Repeated timestamps: lag calculations skipped. Analyse a single series or aggregate explicitly.")
     if step is None:
@@ -40,7 +43,7 @@ def temporal_profile(frame, time_column, *, value_columns=(), frequency=None, ma
     ordered = frame.loc[dates.notna()].set_index(time_column).sort_index()
     for name in value_columns:
         s = ordered[name].astype(float).replace([np.inf, -np.inf], np.nan)
-        for lag in range(1, max_lags + 1):
+        for lag in lags:
             # Shift index, not rows: missing periods never become adjacent observations.
             previous = s.copy()
             try:
@@ -50,6 +53,42 @@ def temporal_profile(frame, time_column, *, value_columns=(), frequency=None, ma
                 continue
             pair = pd.concat([s.rename("current"), previous.rename("previous")], axis=1, join="inner").dropna()
             coefficient = pair.current.corr(pair.previous) if len(pair) >= 3 and pair.current.nunique() > 1 and pair.previous.nunique() > 1 else None
-            result["lag_associations"].append({"column": name, "lag": lag, "paired_rows": len(pair),
+            result["lag_associations"].append({"column": name, "lag": lag, "seasonal_candidate": lag in seasonal_lags, "paired_rows": len(pair),
                 "pearson": float(coefficient) if coefficient is not None and np.isfinite(coefficient) else None})
     return result
+
+
+
+def grouped_temporal_profile(frame, time_column, group_column, *, value_columns=(),
+                             frequency=None, max_lags=3, seasonal_lags=(),
+                             max_groups=20, include_values=False):
+    """Analyse the largest observed groups separately; do not mix series."""
+    if group_column not in frame or group_column == time_column:
+        raise ValueError("group_column must be a different existing column")
+    if not isinstance(max_groups, int) or isinstance(max_groups, bool) or not 1 <= max_groups <= 100:
+        raise ValueError("max_groups must be between 1 and 100")
+    if group_column in value_columns:
+        raise ValueError("Group identifiers cannot be temporal value columns")
+    # Validate even for empty inputs. Use an empty view to avoid duplicate full calculations.
+    temporal_profile(frame.iloc[:0], time_column, value_columns=value_columns,
+                     frequency=frequency, max_lags=max_lags, seasonal_lags=seasonal_lags)
+    present = frame[group_column].notna()
+    # Factorize preserves first-seen order for tied sizes without sorting mixed labels.
+    codes, labels = pd.factorize(frame.loc[present, group_column], sort=False)
+    counts = np.bincount(codes, minlength=len(labels))
+    order = sorted(range(len(labels)), key=lambda i: (-int(counts[i]), i))[:max_groups]
+    positions = np.flatnonzero(present.to_numpy())
+    groups = []
+    for i in order:
+        part = frame.iloc[positions[codes == i]]
+        result = temporal_profile(part, time_column, value_columns=value_columns,
+                                  frequency=frequency, max_lags=max_lags, seasonal_lags=seasonal_lags)
+        item = {"group": f"Group {i+1}", "rows": len(part), "diagnostics": result}
+        if include_values:
+            item["group_value"] = str(labels[i])
+        groups.append(item)
+    return {"group_column": group_column, "total_groups": len(labels),
+            "groups_analysed": len(groups), "missing_group_rows": int((~present).sum()),
+            "rows_analysed": sum(g["rows"] for g in groups),
+            "groups": groups,
+            "warning": "Largest groups only; labels omitted by default. Seasonal-lag correlations suggest periodicity but do not establish seasonality."}

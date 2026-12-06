@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from .diagnostics import missingness, target_associations
 from .report import render_html
-from .temporal import temporal_profile
+from .temporal import temporal_profile, grouped_temporal_profile
 from .anomaly import robust_distance
 from .semantic import suggest_type
 from .covariance import covariance_screen
@@ -173,7 +173,8 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
             max_relationship_rows=50_000, max_category_levels=30, random_state=42,
             max_input_rows=2_000_000, max_input_cells=20_000_000,
             time_column=None, frequency=None, max_lags=3, anomaly_threshold=None,
-            semantic_sample_size=1000, covariance_threshold=None):
+            semantic_sample_size=1000, covariance_threshold=None,
+            group_column=None, max_time_groups=20, seasonal_lags=()):
     """Profile a DataFrame or CSV without changing it.
 
     Value labels are omitted by default. Aggregate statistics can still disclose
@@ -293,10 +294,20 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
         warnings.append("Missingness patterns are restricted to the first columns with missing values.")
     if any(f["flags"] for f in fields.values()):
         warnings.append("Column flags are screening observations, not automatic cleaning instructions.")
-    if frequency is not None and time_column is None:
-        raise ValueError("frequency requires time_column")
-    temporal = temporal_profile(frame, time_column, value_columns=selected,
-                                frequency=frequency, max_lags=max_lags) if time_column is not None else None
+    if time_column is None and (frequency is not None or group_column is not None or seasonal_lags):
+        raise ValueError("frequency, group_column and seasonal_lags require time_column")
+    if seasonal_lags and frequency is None:
+        raise ValueError("seasonal_lags require frequency")
+    time_values = [c for c in selected if c != group_column][:30]
+    if group_column is not None:
+        temporal = grouped_temporal_profile(frame, time_column, group_column, value_columns=time_values,
+                                            frequency=frequency, max_lags=max_lags, seasonal_lags=seasonal_lags,
+                                            max_groups=max_time_groups, include_values=include_values)
+    elif time_column is not None:
+        temporal = temporal_profile(frame, time_column, value_columns=time_values,
+                                    frequency=frequency, max_lags=max_lags, seasonal_lags=seasonal_lags)
+    else:
+        temporal = None
     anomalies = robust_distance(sampled, [c for c in selected if c != target],
                                 threshold=anomaly_threshold) if anomaly_threshold is not None else None
     covariance = covariance_screen(sampled, [c for c in selected if c != target][:30], threshold=covariance_threshold) if covariance_threshold is not None else None
@@ -317,5 +328,7 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
                      "max_input_cells": max_input_cells,
                      "time_column": time_column, "frequency": str(frequency) if frequency is not None else None,
                      "max_lags": max_lags, "anomaly_threshold": anomaly_threshold,
-                     "semantic_sample_size": semantic_sample_size, "covariance_threshold": covariance_threshold},
+                     "semantic_sample_size": semantic_sample_size, "covariance_threshold": covariance_threshold,
+                     "group_column": group_column, "max_time_groups": max_time_groups,
+                     "seasonal_lags": list(seasonal_lags)},
     })

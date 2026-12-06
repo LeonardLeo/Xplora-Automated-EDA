@@ -82,7 +82,7 @@ report = analyse(data, time_column="timestamp", frequency="1h",
                  max_lags=3, anomaly_threshold=3.5)
 ```
 
-The temporal diagnostics count missing and duplicate timestamps, identify unsorted input, report long and off-grid intervals, and compute correlations at exact elapsed-time lags. Repeated timestamps suppress lag analysis instead of silently aggregating separate series. This is a single-series diagnostic, not a seasonal decomposition, forecasting model or calendar-frequency analysis.
+The temporal diagnostics count missing and duplicate timestamps, identify unsorted input, report long and off-grid intervals, and compute correlations at exact elapsed-time lags. Repeated timestamps suppress lag analysis instead of silently aggregating separate series. By default this is a single-series diagnostic; grouped series can be analysed explicitly. It is not a seasonal decomposition, forecasting model or calendar-frequency analysis.
 
 Optional multivariate screening uses root-mean-square median-absolute-deviation-scaled distance on complete rows in the relationship sample, excluding the target. It skips columns with zero MAD or insufficient finite values, reports coverage, and returns aggregate counts rather than row identifiers. The threshold is a configurable heuristic, not a probability or a calibrated anomaly detector; it does not model covariance.
 
@@ -101,3 +101,13 @@ This separate scanner reads logical CSV records one at a time, counting missing 
 Each field receives a conservative type suggestion, with the number of observed and sampled values and a reason. Recognised patterns include leading-zero identifiers, numeric text, boolean text, strict ISO dates and possible free text. These are heuristics, not schema inference guarantees. No values are converted. CSV parsing by pandas can already remove leading zeros; use a DataFrame loaded with explicit string dtypes when those values matter.
 
 Enable `covariance_threshold=4.0` to screen up to 30 numeric non-target columns in the relationship sample. The method estimates covariance from complete rows whose marginal MAD-scaled scores lie within 4.5, adds ridge regularisation and measures distance in that covariance geometry. It reports coverage and aggregate flags, not raw rows or probabilities. It is an exploratory in-sample heuristic, not a validated anomaly classifier; correlated departures may be detected even when individual values are not extreme.
+
+### Grouped time series
+
+```python
+report = analyse(data, time_column="timestamp", group_column="station",
+                 frequency="1h", max_lags=3, seasonal_lags=(24, 168),
+                 max_time_groups=20)
+```
+
+The engine examines the largest groups independently, so simultaneous readings from separate stations do not count as duplicate timestamps. Missing group keys are excluded and counted; group values are hidden unless explicitly requested. The limit applies to the number of groups analysed, and the report discloses covered rows. Candidate seasonal lags are exact elapsed-time correlations at user-selected multiples of the fixed frequency; they can reveal recurring relationships but do not prove seasonality or distinguish it from trend. Lags never bridge missing intervals by row position.
