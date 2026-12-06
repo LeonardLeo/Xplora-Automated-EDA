@@ -67,11 +67,13 @@ def _profile(name, info):
     dates = ""
     if "date_range" in info:
         dates = _table(["Earliest", "Latest"], [(info["date_range"]["min"], info["date_range"]["max"])])
+    semantic = info.get("semantic", {})
+    suggestion = f'<p class="muted">Type suggestion: {text(semantic.get("suggestion", "N/A"))}. {text(semantic.get("reason", ""))}</p>'
     flags = "".join(f'<span class="tag">{text(v.replace("_"," "))}</span>' for v in info["flags"])
     return (f'<details><summary><span>{text(name)}</span>'
             f'<span class="muted">{text(info["kind"])} · {share(info["missing_fraction"])} missing</span></summary>'
             f'<div class="detail"><p>{flags}</p><p>Distinct non-missing values: <strong>{number(info["distinct"])}</strong></p>'
-            f'{numeric}{distribution}{dates}</div></details>')
+            f'{suggestion}{numeric}{distribution}{dates}</div></details>')
 
 
 def render_html(s):
@@ -102,7 +104,7 @@ def render_html(s):
                        + _table(["Feature", "Reason"], [(p["column"], p["reason"]) for p in target.get("skipped", [])])
                        + '</div></details>')
     extra = ""
-    for key, heading in (("temporal", "Time-series diagnostics"), ("multivariate_screening", "Multivariate screening")):
+    for key, heading in (("temporal", "Time-series diagnostics"), ("multivariate_screening", "Multivariate screening"), ("covariance_screening", "Covariance-aware screening")):
         if s.get(key) is not None:
             extra += f'<section><h2>{heading}</h2><pre>{text(json.dumps(s[key], indent=2, ensure_ascii=False))}</pre></section>'
     settings = text(json.dumps(s["settings"], indent=2, ensure_ascii=False))

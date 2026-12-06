@@ -11,6 +11,8 @@ from .diagnostics import missingness, target_associations
 from .report import render_html
 from .temporal import temporal_profile
 from .anomaly import robust_distance
+from .semantic import suggest_type
+from .covariance import covariance_screen
 
 
 def _number(value):
@@ -170,7 +172,8 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
             max_correlation_columns=30, min_pairs=3, methods=("pearson", "spearman"), task=None,
             max_relationship_rows=50_000, max_category_levels=30, random_state=42,
             max_input_rows=2_000_000, max_input_cells=20_000_000,
-            time_column=None, frequency=None, max_lags=3, anomaly_threshold=None):
+            time_column=None, frequency=None, max_lags=3, anomaly_threshold=None,
+            semantic_sample_size=1000, covariance_threshold=None):
     """Profile a DataFrame or CSV without changing it.
 
     Value labels are omitted by default. Aggregate statistics can still disclose
@@ -193,6 +196,8 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
     for limit in (max_input_rows, max_input_cells):
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
             raise ValueError("Input budgets must be positive integers")
+    if isinstance(semantic_sample_size, bool) or not isinstance(semantic_sample_size, int) or not 1 <= semantic_sample_size <= 10_000:
+        raise ValueError('semantic_sample_size must be between 1 and 10000')
     frame = _load(data, separator, max_input_rows, max_input_cells)
     if not frame.columns.is_unique or any(not isinstance(c, str) or not c.strip() for c in frame.columns):
         raise ValueError("Column names must be unique, non-empty strings")
@@ -241,6 +246,7 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
                 info["flags"].append("high_cardinality_possible_identifier")
         else:
             info["flags"].append("not_profiled_numerically")
+        info["semantic"] = suggest_type(series, sample_size=semantic_sample_size, random_state=random_state)
         fields[name] = info
     if n == 0:
         warnings.append("Dataset contains no rows.")
@@ -293,8 +299,9 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
                                 frequency=frequency, max_lags=max_lags) if time_column is not None else None
     anomalies = robust_distance(sampled, [c for c in selected if c != target],
                                 threshold=anomaly_threshold) if anomaly_threshold is not None else None
+    covariance = covariance_screen(sampled, [c for c in selected if c != target][:30], threshold=covariance_threshold) if covariance_threshold is not None else None
     return Report({
-        "temporal": temporal, "multivariate_screening": anomalies,
+        "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
         "rows": n, "columns": len(frame.columns), "duplicate_rows": duplicate_rows,
         "missing_cells": int(frame.isna().sum().sum()), "fields": fields,
         "correlation_columns": selected, "correlations": relationships,
@@ -309,5 +316,6 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
                      "random_state": random_state, "max_input_rows": max_input_rows,
                      "max_input_cells": max_input_cells,
                      "time_column": time_column, "frequency": str(frequency) if frequency is not None else None,
-                     "max_lags": max_lags, "anomaly_threshold": anomaly_threshold},
+                     "max_lags": max_lags, "anomaly_threshold": anomaly_threshold,
+                     "semantic_sample_size": semantic_sample_size, "covariance_threshold": covariance_threshold},
     })

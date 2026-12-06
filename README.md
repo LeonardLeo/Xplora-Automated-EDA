@@ -95,3 +95,9 @@ overview = inspect_csv("large.csv", missing_tokens=("", "NA"))
 ```
 
 This separate scanner reads logical CSV records one at a time, counting missing tokens, finite numeric tokens, nonfinite numeric tokens and other values for each column. It rejects malformed record widths and duplicate headers. It does not retain rows or infer semantic types; for example, an identifier containing digits can parse as a number. Memory depends on the widest parsed record and the number of columns. Field-length limits are checked after parsing, and Python's CSV parser may impose a smaller field limit. Full distribution, duplicate and correlation diagnostics still require the in-memory API.
+
+## Semantic type suggestions and covariance-aware screening
+
+Each field receives a conservative type suggestion, with the number of observed and sampled values and a reason. Recognised patterns include leading-zero identifiers, numeric text, boolean text, strict ISO dates and possible free text. These are heuristics, not schema inference guarantees. No values are converted. CSV parsing by pandas can already remove leading zeros; use a DataFrame loaded with explicit string dtypes when those values matter.
+
+Enable `covariance_threshold=4.0` to screen up to 30 numeric non-target columns in the relationship sample. The method estimates covariance from complete rows whose marginal MAD-scaled scores lie within 4.5, adds ridge regularisation and measures distance in that covariance geometry. It reports coverage and aggregate flags, not raw rows or probabilities. It is an exploratory in-sample heuristic, not a validated anomaly classifier; correlated departures may be detected even when individual values are not extreme.
