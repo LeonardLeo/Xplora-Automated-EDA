@@ -14,8 +14,10 @@ def run():
     frame = pd.DataFrame({name: [1., 2., None, 100., 5., 6.],
                           "category": ["<script>private</script>", "other", None, "other", "a", "b"],
                           "target": [0, 1, 0, 1, 0, 1]})
+    frame = pd.concat([frame]*10, ignore_index=True)
     path = output / "responsive-report.html"
-    analyse(frame, target="target", task="classification").to_html(path)
+    analyse(frame, target="target", task="classification", missing_investigation=True,
+            missing_min_group_rows=3).to_html(path)
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         for width, height in ((1440, 900), (390, 844)):
@@ -44,6 +46,7 @@ def run():
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Heatmap overflow"
             assert not errors and not external, (errors, external)
             page.screenshot(path=str(output / f"report-{width}.png"), full_page=True)
+            assert page.get_by_role("heading", name="Missingness investigation").is_visible()
             # Audit the real rendered document, including expanded sections.
             page.locator("details").evaluate_all("(nodes) => nodes.forEach(n => n.open = true)")
             page.add_script_tag(path=os.environ["XPLORA_AXE_JS"])

@@ -44,6 +44,10 @@ All options after data are keyword-only.
 | trend | False | Optional bounded Theil–Sen trend and residual phase diagnostics |
 | max_trend_points | 500 | Points used for trend fitting; 3–1000 |
 | pca_components | None | Optional standardised complete-case PCA; 1–30 components |
+| missing_investigation | False | Explore associations between missingness indicators and other fields |
+| missing_min_group_rows | 20 | Minimum observed candidate values in each missing/observed group |
+| missing_max_fields | 10 | Maximum sampled missing fields investigated; 1–30 |
+| missing_max_candidates | 20 | Maximum candidate comparisons per field; 1–50 |
 
 Numeric summaries describe all rows. Relationships use the configured deterministic sample, pairwise finite observations and disclosed sample counts. Time-series diagnostics operate on selected numeric fields across full selected groups; they are not computed from the relationship sample. Trend phase periods are capped at 1000 when trend is enabled.
 
@@ -87,3 +91,7 @@ The CLI exposes target, task, separator, max-relationship-rows, include-values a
     report.to_html("stations.html")
 
 The invented data illustrates independent series, a two-step recurring pattern and explicit trend settings. It is not evidence of real network behaviour.
+
+### Missingness investigation
+
+The optional investigation prioritises missing fields by missing count in the relationship sample. Co-missing Jaccard and phi coefficients describe overlap and association; observed-variable comparisons use mixed-type descriptive association measures. Group support, skipped comparisons and limits are reported. These findings do not identify the mechanism of missingness or justify a treatment by themselves.
