@@ -15,6 +15,7 @@ from .semantic import suggest_type
 from .covariance import covariance_screen
 from .multivariate import principal_components
 from .missing_investigation import investigate_missingness
+from .exploration import mixed_relationships, subgroup_profile
 
 
 def _number(value):
@@ -178,7 +179,9 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
             semantic_sample_size=1000, covariance_threshold=None,
             group_column=None, max_time_groups=20, seasonal_lags=(),
             trend=False, max_trend_points=500, pca_components=None, missing_investigation=False,
-            missing_min_group_rows=20, missing_max_fields=10, missing_max_candidates=20):
+            missing_min_group_rows=20, missing_max_fields=10, missing_max_candidates=20,
+            mixed_columns=(), subgroup_column=None, subgroup_fields=(),
+            subgroup_min_rows=20, subgroup_max_groups=20):
     """Profile a DataFrame or CSV without changing it.
 
     Value labels are omitted by default. Aggregate statistics can still disclose
@@ -325,8 +328,24 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
         candidate_columns=eligible, min_pairs=missing_min_group_rows,
         max_levels=max_category_levels, max_fields=missing_max_fields,
         max_candidates=missing_max_candidates) if missing_investigation else None
+    def select_fields(names):
+        if isinstance(names,str):
+            raise TypeError("Specify a sequence of field names")
+        names=tuple(names)
+        if len(names)>30 or len(set(names))!=len(names) or any(c not in eligible for c in names):
+            raise ValueError("Select at most 30 distinct numeric or categorical fields")
+        return names
+    mixed_columns=select_fields(mixed_columns)
+    subgroup_fields=select_fields(subgroup_fields)
+    if mixed_columns and len(mixed_columns)<2:
+        raise ValueError("Mixed exploration requires at least two fields")
+    if bool(subgroup_fields)!=(subgroup_column is not None):
+        raise ValueError("Specify both subgroup_column and subgroup_fields")
+    numeric_fields=[c for c in frame if fields[c]["kind"]=="numeric"]
+    mixed=mixed_relationships(sampled,mixed_columns,numeric_fields,min_pairs=min_pairs,max_levels=max_category_levels) if mixed_columns else None
+    subgroups=subgroup_profile(sampled,subgroup_column,subgroup_fields,numeric_fields,min_rows=subgroup_min_rows,max_groups=subgroup_max_groups,include_values=include_values) if subgroup_fields else None
     return Report({
-        "missing_investigation": investigation, "pca": pca, "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
+        "mixed_relationships":mixed,"subgroups":subgroups,"missing_investigation": investigation, "pca": pca, "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
         "rows": n, "columns": len(frame.columns), "duplicate_rows": duplicate_rows,
         "missing_cells": int(frame.isna().sum().sum()), "fields": fields,
         "correlation_columns": selected, "correlations": relationships,
@@ -346,5 +365,7 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
                      "group_column": group_column, "max_time_groups": max_time_groups,
                      "seasonal_lags": list(seasonal_lags), "trend": trend, "max_trend_points": max_trend_points, "pca_components": pca_components, "missing_investigation": missing_investigation,
                      "missing_min_group_rows": missing_min_group_rows, "missing_max_fields": missing_max_fields,
-                     "missing_max_candidates": missing_max_candidates},
+                     "missing_max_candidates": missing_max_candidates, "mixed_columns":list(mixed_columns),
+                     "subgroup_column":subgroup_column,"subgroup_fields":list(subgroup_fields),
+                     "subgroup_min_rows":subgroup_min_rows,"subgroup_max_groups":subgroup_max_groups},
     })

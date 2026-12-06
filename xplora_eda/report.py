@@ -148,6 +148,20 @@ def render_html(s):
     for key, heading in (("temporal", "Time-series diagnostics"), ("multivariate_screening", "Multivariate screening"), ("covariance_screening", "Covariance-aware screening")):
         if s.get(key) is not None:
             extra += f'<section><h2>{heading}</h2><pre>{text(json.dumps(s[key], indent=2, ensure_ascii=False))}</pre></section>'
+    mixed=s.get("mixed_relationships")
+    if mixed is not None:
+        extra += '<section><h2>Mixed-type relationships</h2><p class="muted">'+text(mixed["interpretation"])+'</p>'+_table(
+            ["First","Second","Measure","Coefficient","Paired rows"],
+            [(a["left"],a["right"],a["method"],number(a["coefficient"]),number(a["paired_rows"])) for a in mixed["associations"]])+f'<p>{len(mixed["skipped"])} comparisons skipped; see JSON for reasons.</p></section>'
+    subgroups=s.get("subgroups")
+    if subgroups is not None:
+        blocks=[]
+        for g in subgroups["groups"]:
+            blocks.append(f'<details><summary>{text(g.get("value",g["group"]))} · {number(g["rows"])} rows</summary><div class="detail">'+_table(
+                ["Field","Missing share","Finite rows","Q1","Median","Q3"],
+                [(a["column"],share(a["missing_fraction"]),number(a.get("finite_rows")),number(a.get("q1")),number(a.get("median")),number(a.get("q3"))) for a in g["fields"]])+'</div></details>')
+        extra += '<section><h2>Subgroup exploration</h2><p class="muted">'+text(
+            f'{subgroups["covered_rows"]:,} of {subgroups["sample_rows"]:,} sampled rows covered. '+subgroups["interpretation"])+'</p>'+("".join(blocks) or "<p>No groups meet the support threshold.</p>")+'</section>'
     investigation = s.get("missing_investigation")
     if investigation is not None:
         blocks = []

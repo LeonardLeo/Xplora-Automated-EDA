@@ -95,3 +95,7 @@ The invented data illustrates independent series, a two-step recurring pattern a
 ### Missingness investigation
 
 The optional investigation prioritises missing fields by missing count in the relationship sample. Co-missing Jaccard and phi coefficients describe overlap and association; observed-variable comparisons use mixed-type descriptive association measures. Group support, skipped comparisons and limits are reported. These findings do not identify the mechanism of missingness or justify a treatment by themselves.
+
+### Conditional and mixed-type exploration
+
+`mixed_columns` (default `()`) selects 2–30 eligible fields for pairwise mixed-type associations. `subgroup_column` and `subgroup_fields` (default `None` and `()`) request descriptive profiles by observed group, up to 30 selected fields. `subgroup_min_rows` (20) sets group and finite numeric support; `subgroup_max_groups` (20, maximum 50) limits the largest reported groups. All use the relationship sample. Labels remain hidden unless explicitly enabled. Small-group suppression is not anonymisation. Different association measures are not interchangeable, and group profiles cannot establish causation or fairness.

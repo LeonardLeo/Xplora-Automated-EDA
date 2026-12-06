@@ -148,3 +148,7 @@ Reference checks compare reported correlations with SciPy and PCA variance fract
 ## Investigating missingness
 
 Use `analyse(data, missing_investigation=True)` to examine missingness indicators against other missing fields and observed numeric or categorical values. The report includes support counts, co-missing Jaccard and phi coefficients, mixed-type associations and reasons for skipped comparisons. It prioritises the most incomplete fields within a bounded relationship sample; the default requires at least 20 observed candidate values in each missing/observed group. Category labels remain hidden by default. These are descriptive associations, not tests that prove a missingness mechanism or authorise a cleaning decision.
+
+## Conditional exploration
+
+`analyse(data, mixed_columns=("region", "amount", "status"), subgroup_column="region", subgroup_fields=("amount", "status"))` enables bounded mixed-type comparisons and subgroup profiles. The report discloses paired counts, skipped comparisons, group coverage, missingness, and supported numeric quartiles. Group values are hidden by default. These are descriptive diagnostics rather than causal or fairness conclusions.
