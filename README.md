@@ -115,3 +115,12 @@ The engine examines the largest groups independently, so simultaneous readings f
 ## Report verification
 
 The Python 3.11 workflow runs Chromium checks against an actual generated report at desktop (1440 px) and mobile (390 px) widths. It checks the section navigation, keyboard expansion, page overflow, escaped input, absence of external network requests and script errors, and saves screenshots as workflow artifacts. These checks are not a comprehensive accessibility audit.
+
+### Robust trends and seasonal phase summaries
+
+```python
+report = analyse(data, time_column="timestamp", frequency="1h",
+                 trend=True, seasonal_lags=(24, 168), max_trend_points=500)
+```
+
+The optional Theil–Sen trend estimates change per elapsed step, rather than per row, using at most the configured number of deterministically sampled finite observations. On a fixed aligned grid, residuals after detrending are summarised by seasonal phase. Each phase must have at least two observations before the profile is reported. The phase medians and in-sample residual variation reduction describe the supplied series; they are not a forecasting model, a formal seasonality test or evidence of out-of-sample predictability. Phase periods are limited to 1,000 steps, and duplicate timestamps suppress lag and trend analysis. Grouped time-series analysis applies these rules independently.
