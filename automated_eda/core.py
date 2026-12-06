@@ -1,0 +1,258 @@
+"""Local exploratory data analysis for tabular data."""
+from dataclasses import dataclass
+from datetime import date, datetime
+from html import escape
+from pathlib import Path
+import csv
+import json
+import math
+
+import numpy as np
+import pandas as pd
+
+
+def _number(value):
+    """Return a finite JSON number or None."""
+    return float(value) if pd.notna(value) and math.isfinite(float(value)) else None
+
+
+def _ratio(numerator, denominator):
+    return numerator / denominator if denominator else None
+
+
+def _load(data, separator):
+    if isinstance(data, pd.DataFrame):
+        return data
+    path = Path(data)
+    if path.suffix.lower() != ".csv":
+        raise ValueError("Supply a DataFrame or an uncompressed CSV file")
+    if not isinstance(separator, str) or len(separator) != 1:
+        raise ValueError("separator must be one character")
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        header = next(csv.reader(stream, delimiter=separator), [])
+    if not header or any(not name.strip() for name in header):
+        raise ValueError("CSV requires a non-empty header for every column")
+    if len(header) != len(set(header)):
+        raise ValueError("Duplicate CSV column names")
+    return pd.read_csv(path, sep=separator, encoding="utf-8-sig")
+
+
+def _numeric(values):
+    finite = values.replace([np.inf, -np.inf], np.nan).dropna().astype(float)
+    stats = {
+        "finite_count": len(finite),
+        "nonfinite_count": int(values.notna().sum() - len(finite)),
+        "mean": _number(finite.mean()), "median": _number(finite.median()),
+        "std": _number(finite.std()), "min": _number(finite.min()),
+        "max": _number(finite.max()), "skew": _number(finite.skew()) if len(finite) >= 3 else None,
+        "zeros": int((finite == 0).sum()), "negative": int((finite < 0).sum()),
+    }
+    q1, q3 = (_number(finite.quantile(q)) for q in (.25, .75))
+    stats.update(q1=q1, q3=q3, iqr_outliers=None)
+    if q1 is not None and q3 is not None and q3 > q1:
+        iqr = q3 - q1
+        stats["iqr_outliers"] = int(((finite < q1 - 1.5 * iqr) |
+                                     (finite > q3 + 1.5 * iqr)).sum())
+    return stats
+
+
+def _kind(series):
+    if pd.api.types.is_bool_dtype(series):
+        return "boolean"
+    if pd.api.types.is_datetime64_any_dtype(series):
+        return "datetime"
+    if pd.api.types.is_timedelta64_dtype(series):
+        return "duration"
+    if pd.api.types.is_complex_dtype(series):
+        return "unsupported_numeric"
+    if pd.api.types.is_numeric_dtype(series):
+        return "numeric"
+    return "categorical"
+
+
+def _pairs(frame, fields, method, min_pairs):
+    if len(fields) < 2:
+        return []
+    numeric = frame[fields].astype(float).replace([np.inf, -np.inf], np.nan)
+    matrix = numeric.corr(method=method, min_periods=min_pairs)
+    observed = numeric.notna().astype("int64")
+    counts = observed.T @ observed
+    return [
+        {"left": left, "right": right, "coefficient": _number(matrix.loc[left, right]),
+         "paired_rows": int(counts.loc[left, right])}
+        for i, left in enumerate(fields) for right in fields[i + 1:]
+        if pd.notna(matrix.loc[left, right])
+    ]
+
+
+def _target_report(frame, target, fields, min_pairs):
+    series = frame[target]
+    result = {"name": target, "kind": _kind(series),
+              "missing": int(series.isna().sum()), "distinct": int(series.nunique(dropna=True))}
+    if result["kind"] == "numeric":
+        associations = []
+        target_values = series.astype(float).replace([np.inf, -np.inf], np.nan)
+        for name in fields:
+            if name == target:
+                continue
+            pair = pd.concat([frame[name].astype(float).replace([np.inf, -np.inf], np.nan),
+                              target_values], axis=1).dropna()
+            if len(pair) >= min_pairs and pair.iloc[:, 0].nunique() > 1 and pair.iloc[:, 1].nunique() > 1:
+                associations.append({"column": name, "pearson": _number(pair.iloc[:, 0].corr(pair.iloc[:, 1])),
+                                     "paired_rows": len(pair)})
+        result["numeric_associations"] = associations
+    else:
+        counts = series.value_counts(dropna=True)
+        result["largest_class_fraction"] = _ratio(int(counts.iloc[0]), int(counts.sum())) if len(counts) else None
+        result["smallest_class_count"] = int(counts.iloc[-1]) if len(counts) else None
+    return result
+
+
+@dataclass
+class Report:
+    """A serialisable report. Export only to locations you are authorised to use."""
+    summary: dict
+
+    def to_dict(self):
+        return json.loads(json.dumps(self.summary, allow_nan=False))
+
+    def to_json(self, path=None):
+        output = json.dumps(self.summary, indent=2, allow_nan=False, ensure_ascii=False)
+        if path is not None:
+            Path(path).write_text(output + "\n", encoding="utf-8")
+        return output
+
+    def to_html(self, path=None):
+        def esc(value):
+            return escape(str(value), quote=True)
+
+        s = self.summary
+        rows = []
+        for name, info in s["fields"].items():
+            missing = info["missing_fraction"]
+            percentage = "N/A" if missing is None else f"{missing:.1%}"
+            numeric = info.get("numeric", {})
+            details = [f"{k}: {v:.4g}" for k, v in numeric.items()
+                       if isinstance(v, (float, int))]
+            if "date_range" in info:
+                details.append("Date range: " + str(info["date_range"]))
+            rows.append(f"<tr><th>{esc(name)}</th><td>{esc(info['kind'])}</td>"
+                        f"<td>{info['missing']} ({percentage})</td><td>{info['distinct']}</td>"
+                        f"<td>{esc('; '.join(info['flags']))}</td>"
+                        f"<td>{esc('; '.join(details))}</td></tr>")
+        pairs = "".join(f"<tr><td>{esc(p['left'])}</td><td>{esc(p['right'])}</td>"
+                        f"<td>{esc(p['method'])}</td><td>{p['coefficient']:.3f}</td>"
+                        f"<td>{p['paired_rows']}</td></tr>"
+                        for p in s["correlations"] if p["coefficient"] is not None)
+        warnings = "".join(f"<li>{esc(w)}</li>" for w in s["warnings"])
+        target = "<p>No target supplied.</p>" if s["target"] is None else (
+            "<pre>" + esc(json.dumps(s["target"], indent=2, ensure_ascii=False)) + "</pre>")
+        content = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exploratory data analysis</title><style>
+body{{font:15px system-ui,sans-serif;max-width:1120px;margin:36px auto;padding:0 20px;color:#203043;background:#f6f8fb}}
+h1{{font-size:30px}} h2{{margin-top:32px}} .stats{{display:flex;gap:16px;flex-wrap:wrap}}
+.stat{{background:white;border:1px solid #dbe3eb;padding:18px;border-radius:10px;flex:1;min-width:130px}}
+.stat strong{{display:block;font-size:24px}} table{{border-collapse:collapse;width:100%;background:white}}
+th,td{{text-align:left;padding:10px;border-bottom:1px solid #dbe3eb;vertical-align:top;overflow-wrap:anywhere}}
+thead{{background:#e6edf4}} .scroll{{overflow:auto}} pre{{white-space:pre-wrap}} small{{color:#506276}}
+</style></head><body><h1>Exploratory data analysis</h1>
+<div class="stats"><div class="stat">Rows<strong>{s['rows']:,}</strong></div>
+<div class="stat">Columns<strong>{s['columns']:,}</strong></div>
+<div class="stat">Missing cells<strong>{s['missing_cells']:,}</strong></div>
+<div class="stat">Repeated rows<strong>{s['duplicate_rows']:,}</strong></div></div>
+<h2>Data quality observations</h2><ul>{warnings or '<li>No dataset-level flags.</li>'}</ul>
+<h2>Column profiles</h2><div class="scroll"><table><thead><tr><th>Column</th><th>Type</th>
+<th>Missing</th><th>Distinct</th><th>Flags</th><th>Statistics</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<h2>Numeric relationships</h2><small>Pairwise complete finite observations; not causal evidence.</small>
+<div class="scroll"><table><thead><tr><th>First</th><th>Second</th><th>Method</th><th>Coefficient</th>
+<th>Paired rows</th></tr></thead><tbody>{pairs}</tbody></table></div>
+<h2>Target overview</h2>{target}<p><small>Report contains aggregate dataset information. Review before sharing.</small></p>
+</body></html>"""
+        if path is not None:
+            Path(path).write_text(content, encoding="utf-8")
+        return content
+
+
+def analyse(data, *, target=None, separator=",", top=5, include_values=False,
+            max_correlation_columns=30, min_pairs=3, methods=("pearson", "spearman")):
+    """Profile a DataFrame or CSV without changing it.
+
+    Value labels are omitted by default. Aggregate statistics can still disclose
+    sensitive information; export only where authorised.
+    """
+    if isinstance(top, bool) or not isinstance(top, int) or top < 1:
+        raise ValueError("top must be a positive integer")
+    if not isinstance(max_correlation_columns, int) or not 2 <= max_correlation_columns <= 200:
+        raise ValueError("max_correlation_columns must be between 2 and 200")
+    if not isinstance(min_pairs, int) or min_pairs < 3:
+        raise ValueError("min_pairs must be at least 3")
+    if not methods or len(set(methods)) != len(methods) or set(methods) - {"pearson", "spearman"}:
+        raise ValueError("methods must contain pearson and/or spearman without duplicates")
+    frame = _load(data, separator)
+    if not frame.columns.is_unique or any(not isinstance(c, str) or not c.strip() for c in frame.columns):
+        raise ValueError("Column names must be unique, non-empty strings")
+    if target is not None and target not in frame:
+        raise ValueError("Target column not found")
+    n = len(frame)
+    fields, numeric, warnings = {}, [], []
+    for name, series in frame.items():
+        try:
+            distinct = int(series.nunique(dropna=True))
+        except TypeError as exc:
+            raise ValueError(f"Column {name!r} contains unsupported nested values") from exc
+        missing = int(series.isna().sum())
+        kind = _kind(series)
+        info = {"dtype": str(series.dtype), "kind": kind, "missing": missing,
+                "missing_fraction": _ratio(missing, n), "distinct": distinct, "flags": []}
+        if n and missing == n:
+            info["flags"].append("all_missing")
+        elif distinct == 1:
+            info["flags"].append("constant_nonmissing")
+        if n and missing / n >= .5:
+            info["flags"].append("high_missingness")
+        if kind == "numeric":
+            stats = _numeric(series)
+            info["numeric"] = stats
+            if stats["nonfinite_count"]:
+                info["flags"].append("nonfinite_values")
+            if stats["iqr_outliers"]:
+                info["flags"].append("iqr_outliers")
+            if stats["finite_count"] >= min_pairs and series.replace([np.inf, -np.inf], np.nan).nunique() > 1:
+                numeric.append(name)
+        elif kind == "datetime":
+            info["date_range"] = {"min": series.min().isoformat() if missing < n else None,
+                                  "max": series.max().isoformat() if missing < n else None}
+        elif kind == "categorical" or kind == "boolean":
+            counts = series.value_counts(dropna=True)
+            info["top_counts"] = [int(c) for c in counts.head(top)]
+            if include_values:
+                info["top_values"] = [{"value": str(v), "count": int(c)} for v, c in counts.head(top).items()]
+            if distinct >= 20 and _ratio(distinct, n - missing) >= .9:
+                info["flags"].append("high_cardinality_possible_identifier")
+        else:
+            info["flags"].append("not_profiled_numerically")
+        fields[name] = info
+    if n == 0:
+        warnings.append("Dataset contains no rows.")
+    if len(frame.columns) == 0:
+        warnings.append("Dataset contains no columns.")
+    duplicate_rows = int(frame.duplicated().sum()) if len(frame.columns) else 0
+    if duplicate_rows:
+        warnings.append("Repeated rows are counted, not removed.")
+    selected = numeric[:max_correlation_columns]
+    if len(numeric) > len(selected):
+        warnings.append("Numeric relationships are limited to the first eligible columns in input order.")
+    relationships = [dict(p, method=method) for method in methods
+                     for p in _pairs(frame, selected, method, min_pairs)]
+    if any(f["flags"] for f in fields.values()):
+        warnings.append("Column flags are screening observations, not automatic cleaning instructions.")
+    return Report({
+        "rows": n, "columns": len(frame.columns), "duplicate_rows": duplicate_rows,
+        "missing_cells": int(frame.isna().sum().sum()), "fields": fields,
+        "correlation_columns": selected, "correlations": relationships,
+        "target": _target_report(frame, target, numeric, min_pairs) if target is not None else None,
+        "warnings": warnings,
+        "settings": {"top": top, "include_values": include_values, "min_pairs": min_pairs,
+                     "methods": list(methods), "max_correlation_columns": max_correlation_columns},
+    })

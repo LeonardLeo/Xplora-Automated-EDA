@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "automated-eda-local"
+version = "0.1.0"
+description = "Local exploratory data analysis for tabular data"
+requires-python = ">=3.10"
+dependencies = ["pandas>=2.2,<3", "numpy>=1.26,<3", "scipy>=1.11,<2"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<9"]
+
+[project.scripts]
+automated-eda = "automated_eda.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["automated_eda*"]

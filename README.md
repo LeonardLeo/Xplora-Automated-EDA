@@ -1,19 +1,59 @@
-# Automated CSV Data Profiling
+# Automated Exploratory Data Analysis
 
-Before analysing an unfamiliar dataset, I need to know which fields are available, what is missing, and whether any of the values are unusual. The Python tool reads a CSV and produces a JSON report containing column types, missing values, repeated rows, descriptive statistics and correlations between numeric fields.
+The first few steps in a data analysis project are often the same. Check the column types, look for missing or repeated records, examine the distributions and see which variables are related. The aim of this library is to make those checks available through one Python function, without making cleaning decisions on behalf of the person analysing the data.
 
-The report does not modify the input file. A repeated row is counted, rather than deleted, because two identical observations can be legitimate records.
+Pass a Pandas DataFrame or a CSV path to `analyse()`. It returns a report that can be inspected in Python, saved as JSON or opened as an HTML file. The analysis is performed locally; no data is sent to a web service.
 
-## Running the tool
+## Installation and usage
+
+From the repository root, using Python 3.10 or later:
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -e ".[test]"
 python -m pytest -q
-python csv_profile.py examples/example.csv --output results/profile.json
 ```
 
-The example CSV contains invented values for demonstration. Replace its path with an authorised CSV of your own. Use `--separator ";"` for semicolon-delimited data.
+```python
+import pandas as pd
+from automated_eda import analyse
 
-Missing values are counted separately from infinite numeric values. Correlation coefficients are calculated from paired non-missing finite observations, requiring at least three pairs; constant columns have no defined Pearson correlation. Correlation does not establish causation.
+data = pd.read_csv("examples/example.csv")
+report = analyse(data, target="sales")
+print(report.to_dict()["fields"]["sales"])
+report.to_json("profile.json")
+report.to_html("profile.html")
+```
 
-The [notebook](Automatic%20EDA/AutomaticEDA.ipynb) is retained as an attributed example of DataPrep usage: its Colab link points to [amankharwal/AutomaticEDA](https://github.com/amankharwal/AutomaticEDA). The housing CSV it references is not included. The standalone profiling tool uses a separate implementation; no original housing-data findings are claimed.
+Or use the command line:
+
+```bash
+automated-eda examples/example.csv --target sales --output results
+```
+
+## What the report contains
+
+The report covers row and column counts, missing values, repeated rows, column types, distinct counts, constant fields, numeric summaries, non-finite values, IQR outlier flags, high-cardinality categorical fields, explicitly typed datetime ranges, Pearson and Spearman correlations, and an optional target overview.
+
+The numeric summary excludes infinite values from distribution statistics while counting them separately from missing values. Outlier flags use the conventional 1.5-IQR rule where the interquartile range is positive. They are suggestions for investigation rather than instructions to remove observations.
+
+Correlations use finite, pairwise complete observations. The report includes the number of paired rows used for each coefficient. Constant numeric fields do not have a defined correlation. The first 30 eligible numeric fields are compared by default to limit computation on wide datasets; this is configurable. Target correlations are reported separately for numeric targets. For categorical targets, the report includes the largest class share and smallest class count.
+
+## API options
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| target | None | Optional target column |
+| separator | comma | CSV field delimiter |
+| top | 5 | Number of leading category frequencies |
+| include_values | False | Include category labels in the JSON report |
+| max_correlation_columns | 30 | Bound the number of numeric fields compared |
+| min_pairs | 3 | Minimum complete pairs for a correlation |
+| methods | Pearson, Spearman | Correlation methods |
+
+Category labels are omitted by default, but aggregates and column names may still be sensitive. Review reports before sharing. The tool neither edits the source data nor automatically removes rows or imputes values.
+
+## Scope and limitations
+
+The current API accepts DataFrames and uncompressed CSV files. A string column containing dates is not automatically converted to datetime because ambiguous date formats need explicit interpretation. Nested objects are rejected. DataFrames must fit in memory. The library does not yet provide a network API, model-based feature importance, large-data streaming or automatic data cleaning.
+
+The included example is invented to demonstrate usage. Automated tests cover empty data, missing values, infinities, nullable types, invalid input, category privacy, target imbalance, date ranges, outliers, pairwise support, exports and preservation of the input.

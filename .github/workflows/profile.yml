@@ -1,4 +1,4 @@
-name: CSV profiling tests
+name: Automated EDA library
 on:
   push:
     branches: [main, portfolio/csv-profiling]
@@ -8,15 +8,18 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.11', '3.12']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: python -m pip install -r requirements.txt
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e '.[test]'
       - run: python -m pytest -q
-      - run: python csv_profile.py examples/example.csv --output results/profile.json
+      - run: automated-eda examples/example.csv --target sales --output results
       - uses: actions/upload-artifact@v4
         with:
-          name: profile-example
-          path: results/profile.json
+          name: eda-report-${{ matrix.python }}
+          path: results/
