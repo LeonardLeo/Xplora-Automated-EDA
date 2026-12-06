@@ -13,6 +13,7 @@ from .temporal import temporal_profile, grouped_temporal_profile
 from .anomaly import robust_distance
 from .semantic import suggest_type
 from .covariance import covariance_screen
+from .multivariate import principal_components
 
 
 def _number(value):
@@ -175,7 +176,7 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
             time_column=None, frequency=None, max_lags=3, anomaly_threshold=None,
             semantic_sample_size=1000, covariance_threshold=None,
             group_column=None, max_time_groups=20, seasonal_lags=(),
-            trend=False, max_trend_points=500):
+            trend=False, max_trend_points=500, pca_components=None):
     """Profile a DataFrame or CSV without changing it.
 
     Value labels are omitted by default. Aggregate statistics can still disclose
@@ -314,8 +315,9 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
     anomalies = robust_distance(sampled, [c for c in selected if c != target],
                                 threshold=anomaly_threshold) if anomaly_threshold is not None else None
     covariance = covariance_screen(sampled, [c for c in selected if c != target][:30], threshold=covariance_threshold) if covariance_threshold is not None else None
+    pca = principal_components(sampled, [c for c in selected if c != target and c != group_column][:30], components=pca_components) if pca_components is not None else None
     return Report({
-        "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
+        "pca": pca, "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
         "rows": n, "columns": len(frame.columns), "duplicate_rows": duplicate_rows,
         "missing_cells": int(frame.isna().sum().sum()), "fields": fields,
         "correlation_columns": selected, "correlations": relationships,
@@ -333,5 +335,5 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
                      "max_lags": max_lags, "anomaly_threshold": anomaly_threshold,
                      "semantic_sample_size": semantic_sample_size, "covariance_threshold": covariance_threshold,
                      "group_column": group_column, "max_time_groups": max_time_groups,
-                     "seasonal_lags": list(seasonal_lags), "trend": trend, "max_trend_points": max_trend_points},
+                     "seasonal_lags": list(seasonal_lags), "trend": trend, "max_trend_points": max_trend_points, "pca_components": pca_components},
     })

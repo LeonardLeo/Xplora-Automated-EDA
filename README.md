@@ -128,3 +128,7 @@ The optional Theil–Sen trend estimates change per elapsed step, rather than pe
 ## API reference
 
 See [the API reference](docs/api.md) for the complete option list, returned report structure, interpretation notes and a grouped time-series example. The Python 3.11 workflow also builds a source distribution and wheel, checks package metadata and installs the wheel in a clean virtual environment. Development artifacts are not published to PyPI.
+
+## Multivariate exploration
+
+Set `pca_components=5` to request standardised principal component analysis on complete finite observations in the relationship sample. The analysis excludes the declared target and group identifier and uses at most 30 eligible numeric fields. It reports explained variance, cumulative variance and eigenvector weights, omitting row scores. Constant fields in the complete-case subset are excluded. Repeated eigenvalues can produce different equally valid directions. PCA describes variation in this sample; it does not establish feature importance for a prediction task.

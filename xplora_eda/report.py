@@ -107,6 +107,15 @@ def render_html(s):
     for key, heading in (("temporal", "Time-series diagnostics"), ("multivariate_screening", "Multivariate screening"), ("covariance_screening", "Covariance-aware screening")):
         if s.get(key) is not None:
             extra += f'<section><h2>{heading}</h2><pre>{text(json.dumps(s[key], indent=2, ensure_ascii=False))}</pre></section>'
+    pca = s.get("pca")
+    if pca is not None:
+        rows = [(str(c["component"]), share(c["explained_variance_fraction"]),
+                 share(c["cumulative_fraction"])) for c in pca["components"]]
+        chart = _bars([(f"PC {c['component']}", c["explained_variance_fraction"],
+                        share(c["explained_variance_fraction"])) for c in pca["components"]])
+        extra += '<section><h2>Principal components</h2><p class="muted">' + text(
+            f"{pca['complete_rows']:,} complete rows; {pca['status']}.") + '</p>' + chart + _table(
+            ["Component", "Explained variance", "Cumulative variance"], rows) + '</section>'
     settings = text(json.dumps(s["settings"], indent=2, ensure_ascii=False))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

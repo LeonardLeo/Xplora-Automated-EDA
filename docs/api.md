@@ -43,6 +43,7 @@ All options after data are keyword-only.
 | seasonal_lags | empty tuple | At most 12 additional candidate lags, up to 10000 |
 | trend | False | Optional bounded Theil–Sen trend and residual phase diagnostics |
 | max_trend_points | 500 | Points used for trend fitting; 3–1000 |
+| pca_components | None | Optional standardised complete-case PCA; 1–30 components |
 
 Numeric summaries describe all rows. Relationships use the configured deterministic sample, pairwise finite observations and disclosed sample counts. Time-series diagnostics operate on selected numeric fields across full selected groups; they are not computed from the relationship sample. Trend phase periods are capped at 1000 when trend is enabled.
 
