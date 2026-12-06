@@ -38,7 +38,9 @@ The report covers row and column counts, missing values, repeated rows, column t
 
 The numeric summary excludes infinite values from distribution statistics while counting them separately from missing values. Outlier flags use the conventional 1.5-IQR rule where the interquartile range is positive. They are suggestions for investigation rather than instructions to remove observations.
 
-Correlations use finite, pairwise complete observations. The report includes the number of paired rows used for each coefficient. Constant numeric fields do not have a defined correlation. The first 30 eligible numeric fields are compared by default to limit computation on wide datasets; this is configurable. Target correlations are reported separately for numeric targets. For categorical targets, the report includes the largest class share and smallest class count.
+Correlations use finite, pairwise complete observations. The report includes the number of paired rows used for each coefficient. Constant numeric fields do not have a defined correlation. The first 30 eligible numeric fields are compared by default to limit computation on wide datasets; this is configurable. Target correlations are reported separately for numeric targets. For categorical targets, the report includes the largest class share and smallest class count. Set `task="classification"` when the class labels are encoded as numbers, so the tool treats them as categories rather than a continuous outcome. Target relationships use Spearman correlation for two numeric variables, bias-corrected Cramér's V for two categorical variables, and eta squared for a numeric variable grouped by a category. Each records its paired sample size. High-cardinality categorical comparisons are skipped; weak expected cell counts are flagged. These scores are descriptive, not interchangeable measures of causal influence.
+
+Missingness patterns record which selected fields are missing together. The report uses a deterministic sample of at most 50,000 rows for relationship calculations, while column summaries describe all input rows. The sample size, column limit and skipped comparisons are disclosed. This is not a streaming reader: the input must still fit in memory.
 
 ## API options
 
@@ -51,6 +53,10 @@ Correlations use finite, pairwise complete observations. The report includes the
 | max_correlation_columns | 30 | Bound the number of numeric fields compared |
 | min_pairs | 3 | Minimum complete pairs for a correlation |
 | methods | Pearson, Spearman | Correlation methods |
+| task | None | Explicit analysis context, including numeric class labels |
+| max_relationship_rows | 50000 | Maximum sample size for relationship diagnostics |
+| max_category_levels | 30 | Bound category association table size |
+| random_state | 42 | Reproducible relationship sampling |
 
 Category labels are omitted by default, but aggregates and column names may still be sensitive. Review reports before sharing. The tool neither edits the source data nor automatically removes rows or imputes values.
 

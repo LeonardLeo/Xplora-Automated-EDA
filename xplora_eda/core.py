@@ -1,6 +1,5 @@
 """Local exploratory data analysis for tabular data."""
 from dataclasses import dataclass
-from datetime import date, datetime
 from html import escape
 from pathlib import Path
 import csv
@@ -9,6 +8,7 @@ import math
 
 import numpy as np
 import pandas as pd
+from .diagnostics import missingness, target_associations
 
 
 def _number(value):
@@ -167,6 +167,7 @@ thead{{background:#e6edf4}} .scroll{{overflow:auto}} pre{{white-space:pre-wrap}}
 <h2>Numeric relationships</h2><small>Pairwise complete finite observations; not causal evidence.</small>
 <div class="scroll"><table><thead><tr><th>First</th><th>Second</th><th>Method</th><th>Coefficient</th>
 <th>Paired rows</th></tr></thead><tbody>{pairs}</tbody></table></div>
+<h2>Missingness patterns</h2><pre>{esc(json.dumps(s["missingness"], indent=2, ensure_ascii=False))}</pre>
 <h2>Target overview</h2>{target}<p><small>Report contains aggregate dataset information. Review before sharing.</small></p>
 </body></html>"""
         if path is not None:
@@ -175,7 +176,8 @@ thead{{background:#e6edf4}} .scroll{{overflow:auto}} pre{{white-space:pre-wrap}}
 
 
 def analyse(data, *, target=None, separator=",", top=5, include_values=False,
-            max_correlation_columns=30, min_pairs=3, methods=("pearson", "spearman")):
+            max_correlation_columns=30, min_pairs=3, methods=("pearson", "spearman"), task=None,
+            max_relationship_rows=50_000, max_category_levels=30, random_state=42):
     """Profile a DataFrame or CSV without changing it.
 
     Value labels are omitted by default. Aggregate statistics can still disclose
@@ -189,6 +191,12 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
         raise ValueError("min_pairs must be at least 3")
     if not methods or len(set(methods)) != len(methods) or set(methods) - {"pearson", "spearman"}:
         raise ValueError("methods must contain pearson and/or spearman without duplicates")
+    if task not in (None, "exploration", "classification", "regression", "forecasting"):
+        raise ValueError("Unsupported task")
+    if isinstance(max_relationship_rows, bool) or not isinstance(max_relationship_rows, int) or max_relationship_rows < min_pairs:
+        raise ValueError("max_relationship_rows must be an integer at least min_pairs")
+    if not isinstance(max_category_levels, int) or not 2 <= max_category_levels <= 100:
+        raise ValueError("max_category_levels must be between 2 and 100")
     frame = _load(data, separator)
     if not frame.columns.is_unique or any(not isinstance(c, str) or not c.strip() for c in frame.columns):
         raise ValueError("Column names must be unique, non-empty strings")
@@ -243,16 +251,46 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
     selected = numeric[:max_correlation_columns]
     if len(numeric) > len(selected):
         warnings.append("Numeric relationships are limited to the first eligible columns in input order.")
+    sampled = frame.sample(n=max_relationship_rows, random_state=random_state) if n > max_relationship_rows else frame
+    if len(sampled) < n:
+        warnings.append("Relationship diagnostics use a deterministic row sample; column summaries use all rows.")
     relationships = [dict(p, method=method) for method in methods
-                     for p in _pairs(frame, selected, method, min_pairs)]
+                     for p in _pairs(sampled, selected, method, min_pairs)]
+    eligible = [c for c in frame if fields[c]["kind"] in ("numeric", "categorical", "boolean")]
+    limited = eligible[:max_correlation_columns]
+    if target is not None and target not in limited:
+        limited = limited[:max_correlation_columns-1] + [target]
+    target_info = None
+    if target is not None:
+        target_info = _target_report(sampled, target, selected, min_pairs)
+        if task == "classification":
+            counts = frame[target].value_counts(dropna=True)
+            target_info["largest_class_fraction"] = _ratio(int(counts.iloc[0]), int(counts.sum())) if len(counts) else None
+            target_info["smallest_class_count"] = int(counts.iloc[-1]) if len(counts) else None
+            target_info.pop("numeric_associations", None)
+        target_info.update(target_associations(sampled, target, limited, [c for c in frame if fields[c]["kind"] == "numeric"], task=task, min_pairs=min_pairs, max_levels=max_category_levels))
+        target_info["relationship_rows"] = len(sampled)
+        target_info["missing"] = int(frame[target].isna().sum())
+        target_info["distinct"] = int(frame[target].nunique(dropna=True))
+        if len(eligible) > len(limited):
+            warnings.append("Target diagnostics are limited to the configured number of eligible columns.")
+    missing_fields = [c for c in frame if fields[c]["missing"]][:max_correlation_columns]
+    patterns = missingness(sampled, missing_fields)
+    patterns["sample_rows"] = len(sampled)
+    patterns["scope"] = "selected columns only"
+    if sum(bool(fields[c]["missing"]) for c in frame) > len(missing_fields):
+        warnings.append("Missingness patterns are restricted to the first columns with missing values.")
     if any(f["flags"] for f in fields.values()):
         warnings.append("Column flags are screening observations, not automatic cleaning instructions.")
     return Report({
         "rows": n, "columns": len(frame.columns), "duplicate_rows": duplicate_rows,
         "missing_cells": int(frame.isna().sum().sum()), "fields": fields,
         "correlation_columns": selected, "correlations": relationships,
-        "target": _target_report(frame, target, numeric, min_pairs) if target is not None else None,
+        "target": target_info, "missingness": patterns,
+        "relationship_rows": len(sampled), "task": task,
         "warnings": warnings,
         "settings": {"top": top, "include_values": include_values, "min_pairs": min_pairs,
-                     "methods": list(methods), "max_correlation_columns": max_correlation_columns},
+                     "methods": list(methods), "max_correlation_columns": max_correlation_columns,
+                     "max_relationship_rows": max_relationship_rows, "max_category_levels": max_category_levels,
+                     "random_state": random_state},
     })
