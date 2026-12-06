@@ -9,6 +9,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python: ['3.10', '3.11', '3.12']
     steps:
@@ -30,12 +31,14 @@ jobs:
         run: |
           python -m pip install 'scikit-learn>=1.5,<1.9'
           python benchmarks/real_data.py
+          python benchmarks/reference_checks.py
       - name: Browser report checks
         if: matrix.python == '3.11'
         run: |
           python -m pip install 'playwright>=1.50,<2'
           python -m playwright install --with-deps chromium
-          python tests/browser_report.py
+          npm install --prefix /tmp/xplora-axe axe-core@4.10.3
+          XPLORA_AXE_JS=/tmp/xplora-axe/node_modules/axe-core/axe.min.js python tests/browser_report.py
       - name: Build and check distributions
         if: matrix.python == '3.11'
         run: |

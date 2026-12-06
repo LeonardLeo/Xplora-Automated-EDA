@@ -1,5 +1,7 @@
 """Browser smoke and responsive-layout checks on an actual generated report."""
 from pathlib import Path
+import json
+import os
 import pandas as pd
 from playwright.sync_api import sync_playwright
 from xplora_eda import analyse
@@ -42,6 +44,14 @@ def run():
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Heatmap overflow"
             assert not errors and not external, (errors, external)
             page.screenshot(path=str(output / f"report-{width}.png"), full_page=True)
+            # Audit the real rendered document, including expanded sections.
+            page.locator("details").evaluate_all("(nodes) => nodes.forEach(n => n.open = true)")
+            page.add_script_tag(path=os.environ["XPLORA_AXE_JS"])
+            audit = page.evaluate("async () => await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa']}})")
+            violations = [{"id": v["id"], "impact": v["impact"], "nodes": len(v["nodes"])} for v in audit["violations"]]
+            (output / f"accessibility-{width}.json").write_text(json.dumps(violations, indent=2), encoding="utf-8")
+            print(f"Accessibility {width}px: {json.dumps(violations)}")
+            assert not violations, violations
             page.close()
         browser.close()
     print("Chromium smoke tests passed at desktop and mobile widths")

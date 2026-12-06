@@ -140,3 +140,7 @@ The HTML report includes expandable Pearson and Spearman heatmaps with signed co
 ## Release checks
 
 The real-data integration workflow uses bundled scikit-learn datasets; no dataset records are included in the repository. Dependency checks resolve the package's runtime requirements in an isolated environment and audit that resolved set against known advisories. An audit is a point-in-time check, not a guarantee of security. A public distribution licence and dependency licence review are required before release.
+
+## Release validation
+
+Reference checks compare reported correlations with SciPy and PCA variance fractions with scikit-learn on the Wine dataset. A separate compatibility workflow exercises older supported dependencies. Browser checks include automated WCAG A/AA rule checks with axe-core on expanded report sections. These complement, but do not replace, manual accessibility review. Runtime licence metadata is recorded alongside vulnerability audit artifacts; publication requires reviewing the actual licence notices and selecting the project licence.
