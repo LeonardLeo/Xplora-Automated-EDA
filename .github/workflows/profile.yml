@@ -1,0 +1,22 @@
+name: CSV profiling tests
+on:
+  push:
+    branches: [main, portfolio/csv-profiling]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: python csv_profile.py examples/example.csv --output results/profile.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: profile-example
+          path: results/profile.json
