@@ -9,6 +9,8 @@ import numpy as np
 import pandas as pd
 from .diagnostics import missingness, target_associations
 from .report import render_html
+from .temporal import temporal_profile
+from .anomaly import robust_distance
 
 
 def _number(value):
@@ -167,7 +169,8 @@ class Report:
 def analyse(data, *, target=None, separator=",", top=5, include_values=False,
             max_correlation_columns=30, min_pairs=3, methods=("pearson", "spearman"), task=None,
             max_relationship_rows=50_000, max_category_levels=30, random_state=42,
-            max_input_rows=2_000_000, max_input_cells=20_000_000):
+            max_input_rows=2_000_000, max_input_cells=20_000_000,
+            time_column=None, frequency=None, max_lags=3, anomaly_threshold=None):
     """Profile a DataFrame or CSV without changing it.
 
     Value labels are omitted by default. Aggregate statistics can still disclose
@@ -284,7 +287,14 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
         warnings.append("Missingness patterns are restricted to the first columns with missing values.")
     if any(f["flags"] for f in fields.values()):
         warnings.append("Column flags are screening observations, not automatic cleaning instructions.")
+    if frequency is not None and time_column is None:
+        raise ValueError("frequency requires time_column")
+    temporal = temporal_profile(frame, time_column, value_columns=selected,
+                                frequency=frequency, max_lags=max_lags) if time_column is not None else None
+    anomalies = robust_distance(sampled, [c for c in selected if c != target],
+                                threshold=anomaly_threshold) if anomaly_threshold is not None else None
     return Report({
+        "temporal": temporal, "multivariate_screening": anomalies,
         "rows": n, "columns": len(frame.columns), "duplicate_rows": duplicate_rows,
         "missing_cells": int(frame.isna().sum().sum()), "fields": fields,
         "correlation_columns": selected, "correlations": relationships,

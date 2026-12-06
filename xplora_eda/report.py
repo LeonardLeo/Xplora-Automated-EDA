@@ -101,6 +101,10 @@ def render_html(s):
                        + '<details><summary>Skipped comparisons</summary><div class="detail">'
                        + _table(["Feature", "Reason"], [(p["column"], p["reason"]) for p in target.get("skipped", [])])
                        + '</div></details>')
+    extra = ""
+    for key, heading in (("temporal", "Time-series diagnostics"), ("multivariate_screening", "Multivariate screening")):
+        if s.get(key) is not None:
+            extra += f'<section><h2>{heading}</h2><pre>{text(json.dumps(s[key], indent=2, ensure_ascii=False))}</pre></section>'
     settings = text(json.dumps(s["settings"], indent=2, ensure_ascii=False))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -134,5 +138,5 @@ footer{{color:var(--muted);font-size:13px;margin-top:25px}}@media(max-width:520p
 <section id="columns"><h2>Column profiles</h2><p class="muted">Expand a column to see its statistics.</p>{profiles or '<p>No columns.</p>'}</section>
 <section id="relationships"><h2>Numeric relationships</h2><p class="muted">Up to {number(s["relationship_rows"])} sampled rows, using pairwise finite observations. Associations are not causal evidence.</p>{corr_table}</section>
 <section id="target"><h2>Target overview</h2>{target_html}</section>
-<section><h2>Analysis settings</h2><pre>{settings}</pre></section>
+{extra}<section><h2>Analysis settings</h2><pre>{settings}</pre></section>
 <footer>Generated locally. Aggregate information, column names and optional category labels may still be sensitive. Review before sharing.</footer></main></body></html>"""

@@ -71,3 +71,17 @@ The included example is invented to demonstrate usage. Automated tests cover emp
 ## Benchmarking
 
 The benchmark uses the Iris and diabetes datasets bundled with scikit-learn and a seeded generated 100,000-row stress case. It checks that inputs are unchanged and reports elapsed time, Python-traced peak allocations and output sizes. No row-level dataset is redistributed. To run it, install `scikit-learn==1.5.2` in the development environment and execute `python benchmarks/benchmark.py`. These are machine-specific measurements, not performance guarantees.
+
+## Time-series and multivariate screening
+
+Pass an explicitly parsed datetime column and a fixed elapsed interval, for example:
+
+```python
+data["timestamp"] = pd.to_datetime(data["timestamp"], utc=True)
+report = analyse(data, time_column="timestamp", frequency="1h",
+                 max_lags=3, anomaly_threshold=3.5)
+```
+
+The temporal diagnostics count missing and duplicate timestamps, identify unsorted input, report long and off-grid intervals, and compute correlations at exact elapsed-time lags. Repeated timestamps suppress lag analysis instead of silently aggregating separate series. This is a single-series diagnostic, not a seasonal decomposition, forecasting model or calendar-frequency analysis.
+
+Optional multivariate screening uses root-mean-square median-absolute-deviation-scaled distance on complete rows in the relationship sample, excluding the target. It skips columns with zero MAD or insufficient finite values, reports coverage, and returns aggregate counts rather than row identifiers. The threshold is a configurable heuristic, not a probability or a calibrated anomaly detector; it does not model covariance.
