@@ -22,8 +22,14 @@ def missingness(frame, columns, max_patterns=10):
 
 def _association(left, right, left_numeric, right_numeric, min_pairs, max_levels):
     # Build by position to avoid index alignment surprises on repeated index labels.
-    a = _finite(left) if left_numeric else left
-    b = _finite(right) if right_numeric else right
+    def prepared(series, is_numeric):
+        if is_numeric:
+            return _finite(series)
+        if pd.api.types.is_numeric_dtype(series) and not pd.api.types.is_bool_dtype(series):
+            return series.replace([np.inf, -np.inf], np.nan)
+        return series
+
+    a, b = prepared(left, left_numeric), prepared(right, right_numeric)
     pair = pd.DataFrame({"a": a.reset_index(drop=True), "b": b.reset_index(drop=True)}).dropna()
     n = len(pair)
     if n < min_pairs or min(pair.a.nunique(), pair.b.nunique()) < 2:

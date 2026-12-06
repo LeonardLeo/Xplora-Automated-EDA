@@ -57,11 +57,17 @@ Missingness patterns record which selected fields are missing together. The repo
 | max_relationship_rows | 50000 | Maximum sample size for relationship diagnostics |
 | max_category_levels | 30 | Bound category association table size |
 | random_state | 42 | Reproducible relationship sampling |
+| max_input_rows | 2000000 | Reject inputs beyond the row budget |
+| max_input_cells | 20000000 | Reject inputs beyond the cell budget |
 
 Category labels are omitted by default, but aggregates and column names may still be sensitive. Review reports before sharing. The tool neither edits the source data nor automatically removes rows or imputes values.
 
 ## Scope and limitations
 
-The current API accepts DataFrames and uncompressed CSV files. A string column containing dates is not automatically converted to datetime because ambiguous date formats need explicit interpretation. Nested objects are rejected. DataFrames must fit in memory. The library does not yet provide a network API, model-based feature importance, large-data streaming or automatic data cleaning.
+The current API accepts DataFrames and uncompressed CSV files. A string column containing dates is not automatically converted to datetime because ambiguous date formats need explicit interpretation. Nested objects are rejected. CSV files are checked for inconsistent record widths before loading; quoted multiline fields are supported. DataFrames must fit in memory. Row and cell budgets are safeguards, not guarantees of memory use, since string lengths and native allocations vary. The library does not yet provide a network API, model-based feature importance, large-data streaming or automatic data cleaning.
 
 The included example is invented to demonstrate usage. Automated tests cover empty data, missing values, infinities, nullable types, invalid input, category privacy, target imbalance, date ranges, outliers, pairwise support, exports and preservation of the input.
+
+## Benchmarking
+
+The benchmark uses the Iris and diabetes datasets bundled with scikit-learn and a seeded generated 100,000-row stress case. It checks that inputs are unchanged and reports elapsed time, Python-traced peak allocations and output sizes. No row-level dataset is redistributed. To run it, install `scikit-learn==1.5.2` in the development environment and execute `python benchmarks/benchmark.py`. These are machine-specific measurements, not performance guarantees.

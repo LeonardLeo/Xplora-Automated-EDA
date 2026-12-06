@@ -20,8 +20,10 @@ def _ratio(numerator, denominator):
     return numerator / denominator if denominator else None
 
 
-def _load(data, separator):
+def _load(data, separator, max_input_rows, max_input_cells):
     if isinstance(data, pd.DataFrame):
+        if len(data) > max_input_rows or data.size > max_input_cells:
+            raise ValueError('Input exceeds configured row/cell budget')
         return data
     path = Path(data)
     if path.suffix.lower() != ".csv":
@@ -29,11 +31,21 @@ def _load(data, separator):
     if not isinstance(separator, str) or len(separator) != 1:
         raise ValueError("separator must be one character")
     with path.open(encoding="utf-8-sig", newline="") as stream:
-        header = next(csv.reader(stream, delimiter=separator), [])
-    if not header or any(not name.strip() for name in header):
-        raise ValueError("CSV requires a non-empty header for every column")
-    if len(header) != len(set(header)):
-        raise ValueError("Duplicate CSV column names")
+        reader = csv.reader(stream, delimiter=separator, strict=True)
+        header = next(reader, [])
+        if not header or any(not name.strip() for name in header):
+            raise ValueError("CSV requires a non-empty header for every column")
+        if len(header) != len(set(header)):
+            raise ValueError("Duplicate CSV column names")
+        count = 0
+        for row in reader:
+            if not row:
+                continue
+            if len(row) != len(header):
+                raise ValueError(f"Malformed CSV record ending on line {reader.line_num}")
+            count += 1
+            if count > max_input_rows or count * len(header) > max_input_cells:
+                raise ValueError("Input exceeds configured row/cell budget")
     return pd.read_csv(path, sep=separator, encoding="utf-8-sig")
 
 
@@ -177,7 +189,8 @@ thead{{background:#e6edf4}} .scroll{{overflow:auto}} pre{{white-space:pre-wrap}}
 
 def analyse(data, *, target=None, separator=",", top=5, include_values=False,
             max_correlation_columns=30, min_pairs=3, methods=("pearson", "spearman"), task=None,
-            max_relationship_rows=50_000, max_category_levels=30, random_state=42):
+            max_relationship_rows=50_000, max_category_levels=30, random_state=42,
+            max_input_rows=2_000_000, max_input_cells=20_000_000):
     """Profile a DataFrame or CSV without changing it.
 
     Value labels are omitted by default. Aggregate statistics can still disclose
@@ -197,11 +210,18 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
         raise ValueError("max_relationship_rows must be an integer at least min_pairs")
     if not isinstance(max_category_levels, int) or not 2 <= max_category_levels <= 100:
         raise ValueError("max_category_levels must be between 2 and 100")
-    frame = _load(data, separator)
+    for limit in (max_input_rows, max_input_cells):
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("Input budgets must be positive integers")
+    frame = _load(data, separator, max_input_rows, max_input_cells)
     if not frame.columns.is_unique or any(not isinstance(c, str) or not c.strip() for c in frame.columns):
         raise ValueError("Column names must be unique, non-empty strings")
     if target is not None and target not in frame:
         raise ValueError("Target column not found")
+    if target is not None and _kind(frame[target]) not in ("numeric", "categorical", "boolean"):
+        raise ValueError("Target must be numeric, categorical or boolean")
+    if task == "regression" and target is not None and _kind(frame[target]) != "numeric":
+        raise ValueError("Regression requires a numeric target")
     n = len(frame)
     fields, numeric, warnings = {}, [], []
     for name, series in frame.items():
@@ -263,11 +283,15 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
     target_info = None
     if target is not None:
         target_info = _target_report(sampled, target, selected, min_pairs)
-        if task == "classification":
-            counts = frame[target].value_counts(dropna=True)
+        if task == "classification" or _kind(frame[target]) in ("categorical", "boolean"):
+            target_series = frame[target]
+            if _kind(target_series) == "numeric":
+                target_series = target_series.replace([np.inf, -np.inf], np.nan)
+            counts = target_series.value_counts(dropna=True)
             target_info["largest_class_fraction"] = _ratio(int(counts.iloc[0]), int(counts.sum())) if len(counts) else None
             target_info["smallest_class_count"] = int(counts.iloc[-1]) if len(counts) else None
-            target_info.pop("numeric_associations", None)
+            if task == "classification":
+                target_info.pop("numeric_associations", None)
         target_info.update(target_associations(sampled, target, limited, [c for c in frame if fields[c]["kind"] == "numeric"], task=task, min_pairs=min_pairs, max_levels=max_category_levels))
         target_info["relationship_rows"] = len(sampled)
         target_info["missing"] = int(frame[target].isna().sum())
@@ -292,5 +316,6 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
         "settings": {"top": top, "include_values": include_values, "min_pairs": min_pairs,
                      "methods": list(methods), "max_correlation_columns": max_correlation_columns,
                      "max_relationship_rows": max_relationship_rows, "max_category_levels": max_category_levels,
-                     "random_state": random_state},
+                     "random_state": random_state, "max_input_rows": max_input_rows,
+                     "max_input_cells": max_input_cells},
     })
