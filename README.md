@@ -64,7 +64,7 @@ Category labels are omitted by default, but aggregates and column names may stil
 
 ## Scope and limitations
 
-The current API accepts DataFrames and uncompressed CSV files. A string column containing dates is not automatically converted to datetime because ambiguous date formats need explicit interpretation. Nested objects are rejected. CSV files are checked for inconsistent record widths before loading; quoted multiline fields are supported. DataFrames must fit in memory. Row and cell budgets are safeguards, not guarantees of memory use, since string lengths and native allocations vary. The library does not yet provide a network API, model-based feature importance, large-data streaming or automatic data cleaning.
+The current API accepts DataFrames and uncompressed CSV files. A string column containing dates is not automatically converted to datetime because ambiguous date formats need explicit interpretation. Nested objects are rejected. CSV files are checked for inconsistent record widths before loading; quoted multiline fields are supported. DataFrames must fit in memory. Row and cell budgets are safeguards, not guarantees of memory use, since string lengths and native allocations vary. The library does not yet provide a network API, model-based feature importance, full streaming EDA or automatic data cleaning.
 
 The included example is invented to demonstrate usage. Automated tests cover empty data, missing values, infinities, nullable types, invalid input, category privacy, target imbalance, date ranges, outliers, pairwise support, exports and preservation of the input.
 
@@ -85,3 +85,13 @@ report = analyse(data, time_column="timestamp", frequency="1h",
 The temporal diagnostics count missing and duplicate timestamps, identify unsorted input, report long and off-grid intervals, and compute correlations at exact elapsed-time lags. Repeated timestamps suppress lag analysis instead of silently aggregating separate series. This is a single-series diagnostic, not a seasonal decomposition, forecasting model or calendar-frequency analysis.
 
 Optional multivariate screening uses root-mean-square median-absolute-deviation-scaled distance on complete rows in the relationship sample, excluding the target. It skips columns with zero MAD or insufficient finite values, reports coverage, and returns aggregate counts rather than row identifiers. The threshold is a configurable heuristic, not a probability or a calibrated anomaly detector; it does not model covariance.
+
+## Large CSV inspection
+
+```python
+from xplora_eda import inspect_csv
+
+overview = inspect_csv("large.csv", missing_tokens=("", "NA"))
+```
+
+This separate scanner reads logical CSV records one at a time, counting missing tokens, finite numeric tokens, nonfinite numeric tokens and other values for each column. It rejects malformed record widths and duplicate headers. It does not retain rows or infer semantic types; for example, an identifier containing digits can parse as a number. Memory depends on the widest parsed record and the number of columns. Field-length limits are checked after parsing, and Python's CSV parser may impose a smaller field limit. Full distribution, duplicate and correlation diagnostics still require the in-memory API.

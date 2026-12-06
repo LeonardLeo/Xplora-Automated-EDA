@@ -307,5 +307,7 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
                      "methods": list(methods), "max_correlation_columns": max_correlation_columns,
                      "max_relationship_rows": max_relationship_rows, "max_category_levels": max_category_levels,
                      "random_state": random_state, "max_input_rows": max_input_rows,
-                     "max_input_cells": max_input_cells},
+                     "max_input_cells": max_input_cells,
+                     "time_column": time_column, "frequency": str(frequency) if frequency is not None else None,
+                     "max_lags": max_lags, "anomaly_threshold": anomaly_threshold},
     })

@@ -8,7 +8,7 @@ def robust_distance(frame, columns, *, threshold=3.5):
         raise ValueError("Anomaly threshold must be finite and positive")
     usable, skipped, scaled = [], [], []
     for name in columns:
-        values = frame[name].to_numpy(dtype=float, na_value=np.nan)
+        values = frame[name].to_numpy(dtype=float, na_value=np.nan, copy=True)
         values[~np.isfinite(values)] = np.nan
         finite = values[np.isfinite(values)]
         if len(finite) < 3:
