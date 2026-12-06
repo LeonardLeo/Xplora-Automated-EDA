@@ -136,3 +136,7 @@ Set `pca_components=5` to request standardised principal component analysis on c
 The advanced benchmark enables PCA, covariance screening and grouped time-series trend diagnostics on 50,000 generated rows, with explicit column, relationship, group and trend-point limits. It records covered rows, elapsed time and Python-traced memory. The cross-platform workflow checks the test suite and CLI on Windows and macOS with Python 3.11.
 
 The HTML report includes expandable Pearson and Spearman heatmaps with signed coefficients, paired counts, descriptive colour keys and keyboard-scrollable tables. They show up to 15 selected fields; the full pairwise table remains available. No JavaScript or remote assets are required.
+
+## Release checks
+
+The real-data integration workflow uses bundled scikit-learn datasets; no dataset records are included in the repository. Dependency checks resolve the package's runtime requirements in an isolated environment and audit that resolved set against known advisories. An audit is a point-in-time check, not a guarantee of security. A public distribution licence and dependency licence review are required before release.
