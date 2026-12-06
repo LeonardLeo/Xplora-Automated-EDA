@@ -24,6 +24,12 @@ jobs:
         run: |
           python -m pip install scikit-learn==1.5.2
           python benchmarks/benchmark.py
+      - name: Browser report checks
+        if: matrix.python == '3.11'
+        run: |
+          python -m pip install 'playwright>=1.50,<2'
+          python -m playwright install --with-deps chromium
+          python tests/browser_report.py
       - uses: actions/upload-artifact@v4
         with:
           name: eda-report-${{ matrix.python }}

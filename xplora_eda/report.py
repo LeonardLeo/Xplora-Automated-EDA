@@ -119,16 +119,16 @@ h1{{font-size:clamp(26px,4vw,38px);letter-spacing:-.035em;margin:8px 0}}h2{{font
 .muted{{color:var(--muted)}}nav{{display:flex;gap:16px;flex-wrap:wrap;margin-top:18px}}nav a{{color:var(--accent);text-decoration:underline}}
 .metrics{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:24px 0}}
 .metric,section{{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px}}
-.metric strong{{font-size:30px;display:block;line-height:1.2;letter-spacing:-.04em}}section{{margin:18px 0}}
+.metric strong{{font-size:30px;display:block;line-height:1.2;letter-spacing:-.04em}}section{{margin:18px 0;min-width:0;overflow-wrap:anywhere}}
 .bar-row{{display:grid;grid-template-columns:minmax(110px,1.3fr) 3fr minmax(64px,.7fr);gap:12px;align-items:center;margin:10px 0;overflow-wrap:anywhere}}
 .bar-row strong{{text-align:right;font-variant-numeric:tabular-nums}}.track{{height:13px;background:#e5edf3;border-radius:4px;overflow:hidden}}
-.bar{{height:100%;background:var(--accent);border-radius:4px}}.scroll{{overflow:auto}}table{{border-collapse:collapse;width:100%;font-size:14px}}
+.bar{{height:100%;background:var(--accent);border-radius:4px}}.scroll{{overflow:auto;max-width:100%;min-width:0}}table{{border-collapse:collapse;width:100%;font-size:14px}}
 td,th{{border-bottom:1px solid var(--line);text-align:left;padding:10px 12px;vertical-align:top;overflow-wrap:anywhere}}thead{{background:#edf3f7}}
-details{{border:1px solid var(--line);border-radius:8px;margin:9px 0;overflow:hidden}}summary{{cursor:pointer;padding:13px 16px;font-weight:600}}
-summary .muted{{display:inline-block;font-weight:400;margin-left:12px;font-size:13px}}.detail{{padding:0 16px 16px}}
+details{{border:1px solid var(--line);border-radius:8px;margin:9px 0;overflow:hidden}}summary{{cursor:pointer;padding:13px 16px;font-weight:600;overflow-wrap:anywhere}}
+summary .muted{{display:inline-block;font-weight:400;margin-left:12px;font-size:13px}}.detail{{padding:0 16px 16px;min-width:0;overflow-wrap:anywhere}}
 .tag{{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:2px 8px;margin:2px 5px 2px 0;font-size:12px;color:var(--muted)}}
 .finding{{border-bottom:1px solid var(--line);padding:10px 0}}.finding p{{margin:4px 0}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}
-footer{{color:var(--muted);font-size:13px;margin-top:25px}}@media(max-width:520px){{main{{padding:14px 10px}}section{{padding:14px}}.bar-row{{grid-template-columns:1fr 1fr 60px;gap:6px}}}}
+a:focus-visible,summary:focus-visible{{outline:3px solid #176c82;outline-offset:3px}}footer{{color:var(--muted);font-size:13px;margin-top:25px}}@media(max-width:520px){{main{{padding:14px 10px}}section{{padding:14px}}.bar-row{{grid-template-columns:1fr 1fr 60px;gap:6px}}}}
 </style></head><body><main><header><div class="eyebrow">Xplora · exploratory analysis</div><h1>Xplora-Automated EDA</h1>
 <p class="muted">Dataset profile and descriptive diagnostics. No source data is changed.</p>
 <nav aria-label="Report sections"><a href="#quality">Data quality</a><a href="#columns">Columns</a><a href="#relationships">Relationships</a><a href="#target">Target</a></nav></header>

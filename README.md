@@ -111,3 +111,7 @@ report = analyse(data, time_column="timestamp", group_column="station",
 ```
 
 The engine examines the largest groups independently, so simultaneous readings from separate stations do not count as duplicate timestamps. Missing group keys are excluded and counted; group values are hidden unless explicitly requested. The limit applies to the number of groups analysed, and the report discloses covered rows. Candidate seasonal lags are exact elapsed-time correlations at user-selected multiples of the fixed frequency; they can reveal recurring relationships but do not prove seasonality or distinguish it from trend. Lags never bridge missing intervals by row position.
+
+## Report verification
+
+The Python 3.11 workflow runs Chromium checks against an actual generated report at desktop (1440 px) and mobile (390 px) widths. It checks the section navigation, keyboard expansion, page overflow, escaped input, absence of external network requests and script errors, and saves screenshots as workflow artifacts. These checks are not a comprehensive accessibility audit.
