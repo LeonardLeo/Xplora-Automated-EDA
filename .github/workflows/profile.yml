@@ -24,6 +24,7 @@ jobs:
         run: |
           python -m pip install scikit-learn==1.5.2
           python benchmarks/benchmark.py
+          python benchmarks/advanced.py
       - name: Browser report checks
         if: matrix.python == '3.11'
         run: |
