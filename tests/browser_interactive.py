@@ -98,7 +98,7 @@ def main():
         page.goto(groups_path.resolve().as_uri());page.locator(".sidebar").get_by_role("button",name="Subgroup exploration",exact=True).click()
         page.get_by_text("Select groups (up to 5)",exact=True).click()
         page.get_by_role("button",name="Clear groups",exact=True).click()
-        page.get_by_role("searchbox").fill("Group 499")
+        page.get_by_label("Search groups").fill("Group 499")
         page.get_by_label("Group 499 · 50 rows").check()
         assert "Group 499" in page.locator(".table-frame").inner_text()
         page.screenshot(path=str(out/"groups-500.png"))

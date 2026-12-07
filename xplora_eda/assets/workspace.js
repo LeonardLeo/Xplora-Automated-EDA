@@ -43,9 +43,11 @@ function tableWidget(host,d){
  minSupport.type="number";minSupport.min=0;minSupport.value=0;
  const exportBtn=btn("Export filtered CSV",()=>{const cols=[...visible].sort((a,b)=>a-b);download("xplora-filtered.csv",[cols.map(i=>csvCell(d.columns[i])).join(","),...filtered.map(r=>cols.map(i=>csvCell(r[i])).join(","))].join("\r\n"),"text/csv;charset=utf-8")});
  const options=el("div","tool-options"),advanced=el("details","advanced-controls");
+ const sortBy=select([["-1","Original order"],...d.columns.map((c,i)=>[String(i),c])],"-1"),direction=select([["1","Ascending"],["-1","Descending"]],"1");
+ sortBy.addEventListener("change",()=>{sort=Number(sortBy.value);state.page=1;render()});direction.addEventListener("change",()=>{dir=Number(direction.value);state.page=1;render()});
  advanced.open=!narrow;advanced.append(el("summary","","Filters & display"),options);
  if(!compact)toolbar.append(ctrl("Search",q,"search"));
- if(!compact)options.append(ctrl("Rows per page",sizes));
+ if(!compact)options.append(ctrl("Rows per page",sizes),ctrl("Sort by",sortBy),ctrl("Direction",direction));
  if(d.columns.length>2){options.append(picker);const view=btn(cards?"Table view":"Card view",()=>{cards=!cards;view.textContent=cards?"Table view":"Card view";render()});options.append(view)}
  if(d.correlation_filters)options.append(ctrl("Method filter",method),ctrl("Minimum |r|",minStrength),ctrl("Minimum paired rows",minSupport));
  options.append(exportBtn);
@@ -61,7 +63,7 @@ function tableWidget(host,d){
   const prevTop=btn("‹ Previous page",()=>{state.page--;render()}),nextTop=btn("Next page ›",()=>{state.page++;render()});prevTop.disabled=state.page===1;nextTop.disabled=start+state.size>=filtered.length;topPager.append(prevTop,nextTop);
   if(cards){const cardsHost=el("div","card-results");filtered.slice(start,start+state.size).forEach(r=>{const card=el("article","result-card"),heading=el("h3","",r[cols[0]]);card.append(heading);const dl=el("dl");cols.slice(1).forEach(i=>{dl.append(el("dt","",d.columns[i]),el("dd","",r[i]))});card.append(dl);cardsHost.append(card)});box.replaceChildren(cardsHost);box.classList.add("card-frame");if(!filtered.length)box.append(el("p","empty","No rows match your search."));return}
   box.classList.remove("card-frame");const table=el("table"),head=el("thead"),tr=el("tr"),body=el("tbody");
-  cols.forEach(i=>{const th=el("th");th.scope="col";if(sort===i)th.setAttribute("aria-sort",dir===1?"ascending":"descending");th.append(btn(d.columns[i]+(sort===i?(dir===1?" ↑":" ↓"):""),()=>{dir=sort===i?-dir:1;sort=i;state.page=1;render()}));tr.append(th)});
+  cols.forEach(i=>{const th=el("th");th.scope="col";if(sort===i)th.setAttribute("aria-sort",dir===1?"ascending":"descending");th.append(btn(d.columns[i]+(sort===i?(dir===1?" ↑":" ↓"):""),()=>{dir=sort===i?-dir:1;sort=i;sortBy.value=String(i);direction.value=String(dir);state.page=1;render()}));tr.append(th)});
   head.append(tr);table.append(head,body);
   filtered.slice(start,start+state.size).forEach(r=>{const row=el("tr");cols.forEach(i=>{const cell=el("td","",r[i]);cell.title=r[i];row.append(cell)});body.append(row)});
   box.replaceChildren(table);if(!filtered.length)box.append(el("p","empty","No rows match your search."));
