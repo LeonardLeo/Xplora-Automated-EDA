@@ -38,6 +38,8 @@ def main():
             start=time.perf_counter();page.goto(path.resolve().as_uri())
             page.get_by_role("heading",name="Overview",exact=True).wait_for()
             elapsed=time.perf_counter()-start
+            assert page.get_by_role("heading",name="Missingness hotspots").is_visible()
+            assert page.get_by_role("heading",name="Field composition").is_visible()
             page.screenshot(path=str(out/f"overview-{width}.png"))
             def nav(name):
                 if width<=760:

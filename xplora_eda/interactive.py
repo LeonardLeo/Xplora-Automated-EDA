@@ -74,7 +74,7 @@ def _script_json(value):
     return json.dumps(value,ensure_ascii=True,allow_nan=False,separators=(",",":")).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
 
 
-def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None,extra_panels=()):
+def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None,extra_panels=(),overview=()):
     """Render lazy workspace; preserve full static content for no-script fallback."""
     parser=Parser(static_html)
     main=next(parser.root.descendants("main"))
@@ -189,7 +189,7 @@ def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None,e
     for panel in extra_panels:
         content=widget({"kind":"table","columns":panel["columns"],"rows":panel["rows"]})
         panels.append({"id":panel["id"],"label":panel["label"],"html":content})
-    payload={"title":title,"subtitle":subtitle,"metrics":metrics,"panels":panels,"widgets":widgets}
+    payload={"title":title,"subtitle":subtitle,"metrics":metrics,"panels":panels,"widgets":widgets,"overview":list(overview)}
     assets=files("xplora_eda").joinpath("assets")
     style=assets.joinpath("workspace.css").read_text(encoding="utf-8")
     script=assets.joinpath("workspace.js").read_text(encoding="utf-8")
@@ -204,5 +204,12 @@ def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None,e
 def eda_workspace(summary,static_html):
     metrics=[{"label":"Rows","value":summary["rows"]},{"label":"Fields","value":summary["columns"]},
              {"label":"Missing cells","value":summary["missing_cells"]},{"label":"Repeated rows","value":summary["duplicate_rows"]}]
+    missing=sorted(summary["fields"].items(),key=lambda pair:pair[1]["missing_fraction"] or 0,reverse=True)
+    rows=[{"label":name,"value":format(info["missing_fraction"],".1%"),"fraction":info["missing_fraction"]} for name,info in missing if info["missing_fraction"]][:5]
+    kinds={}
+    for info in summary["fields"].values():
+        kind=info["kind"];kinds[kind]=kinds.get(kind,0)+1
+    overview=[{"title":"Missingness hotspots","description":"Highest observed missing proportions (up to five fields)." if rows else "No missing values in the profiled fields.","rows":rows,"panel":"quality"},
+              {"title":"Field composition","description":"Observed field types across this report.","rows":[{"label":k,"value":str(v),"fraction":v/summary["columns"] if summary["columns"] else 0} for k,v in sorted(kinds.items(),key=lambda p:-p[1])],"panel":"columns"}]
     return render_workspace(static_html,title="Xplora · Automated EDA",subtitle="Explore, investigate and understand your data",metrics=metrics,
-                            summary=summary,heatmap={"columns":summary["correlation_columns"],"pairs":summary["correlations"],"methods":summary["settings"]["methods"]})
+                            summary=summary,overview=overview,heatmap={"columns":summary["correlation_columns"],"pairs":summary["correlations"],"methods":summary["settings"]["methods"]})
