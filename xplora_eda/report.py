@@ -39,7 +39,7 @@ def _bars(values):
 def _table(headers, rows):
     if not rows:
         return '<p class="muted">No eligible results.</p>'
-    return ('<div class="scroll"><table><thead><tr>' +
+    return (f'<div class="scroll" tabindex="0" role="region" aria-label="{text("Table: "+", ".join(headers))}"><table style="min-width:{max(240, len(headers)*108)}px"><thead><tr>' +
             "".join(f"<th scope='col'>{text(v)}</th>" for v in headers) +
             "</tr></thead><tbody>" +
             "".join("<tr>" + "".join(f"<td>{text(v)}</td>" for v in row) + "</tr>" for row in rows) +
@@ -145,6 +145,9 @@ def render_html(s):
                        + _table(["Feature", "Reason"], [(p["column"], p["reason"]) for p in target.get("skipped", [])])
                        + '</div></details>')
     extra = ""
+    suggestions=s.get("investigation_findings",{})
+    if suggestions.get("findings"):
+        extra += '<section id="investigations"><h2>Evidence-linked investigation suggestions</h2><p class="muted">'+text(suggestions["scope"])+'</p>'+_table(["Finding","Fields","Evidence","Suggested investigation"],[(f["code"].replace("_"," "),", ".join(f["columns"]),f["evidence_path"],f["recommendation"]) for f in suggestions["findings"]])+'</section>'
     for key, heading in (("temporal", "Time-series diagnostics"), ("multivariate_screening", "Multivariate screening"), ("covariance_screening", "Covariance-aware screening")):
         if s.get(key) is not None:
             extra += f'<section><h2>{heading}</h2><pre>{text(json.dumps(s[key], indent=2, ensure_ascii=False))}</pre></section>'
@@ -218,6 +221,7 @@ def render_html(s):
         extra += '<section><h2>Principal components</h2><p class="muted">' + text(
             f"{pca['complete_rows']:,} complete rows; {pca['status']}.") + '</p>' + chart + _table(
             ["Component", "Explained variance", "Cumulative variance"], rows) + '</section>'
+    advanced_link = '<a href="#advanced">Advanced diagnostics</a>' if extra else ""
     settings = text(json.dumps(s["settings"], indent=2, ensure_ascii=False))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -239,10 +243,10 @@ details{{border:1px solid var(--line);border-radius:8px;margin:9px 0;overflow:hi
 summary .muted{{display:inline-block;font-weight:400;margin-left:12px;font-size:13px}}.detail{{padding:0 16px 16px;min-width:0;overflow-wrap:anywhere}}
 .tag{{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:2px 8px;margin:2px 5px 2px 0;font-size:12px;color:var(--muted)}}
 .finding{{border-bottom:1px solid var(--line);padding:10px 0}}.finding p{{margin:4px 0}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}
-.heat th,.heat td{{min-width:100px;text-align:center;font-variant-numeric:tabular-nums}}.heat th{{max-width:180px;overflow-wrap:anywhere}}.heat td small{{display:block;font-size:11px}}.heat-none{{background:#edf3f7}}.heat caption{{text-align:left;padding:8px;color:var(--muted)}}a:focus-visible,summary:focus-visible,.heat-scroll:focus-visible{{outline:3px solid #176c82;outline-offset:3px}}footer{{color:var(--muted);font-size:13px;margin-top:25px}}@media(max-width:520px){{main{{padding:14px 10px}}section{{padding:14px}}.bar-row{{grid-template-columns:1fr 1fr 60px;gap:6px}}}}
+.heat th,.heat td{{min-width:100px;text-align:center;font-variant-numeric:tabular-nums}}.heat th{{max-width:180px;overflow-wrap:anywhere}}.heat td small{{display:block;font-size:11px}}.heat-none{{background:#edf3f7}}.heat caption{{text-align:left;padding:8px;color:var(--muted)}}a:focus-visible,summary:focus-visible,.scroll:focus-visible{{outline:3px solid #176c82;outline-offset:3px}}footer{{color:var(--muted);font-size:13px;margin-top:25px}}@media(max-width:520px){{main{{padding:14px 10px}}section{{padding:14px}}.bar-row{{grid-template-columns:1fr 72px;gap:6px}}.bar-row>span{{grid-column:1/-1}}.bar-row .track{{grid-column:1}}.bar-row strong{{grid-column:2}}}}
 </style></head><body><main><header><div class="eyebrow">Xplora · exploratory analysis</div><h1>Xplora-Automated EDA</h1>
 <p class="muted">Dataset profile and descriptive diagnostics. No source data is changed.</p>
-<nav aria-label="Report sections"><a href="#quality">Data quality</a><a href="#columns">Columns</a><a href="#relationships">Relationships</a><a href="#target">Target</a></nav></header>
+<nav aria-label="Report sections"><a href="#quality">Data quality</a><a href="#columns">Columns</a><a href="#relationships">Relationships</a><a href="#target">Target</a>{advanced_link}</nav></header>
 <div class="metrics"><div class="metric">Rows<strong>{number(s["rows"])}</strong></div><div class="metric">Columns<strong>{number(s["columns"])}</strong></div>
 <div class="metric">Missing cells<strong>{number(s["missing_cells"])}</strong></div><div class="metric">Repeated rows<strong>{number(s["duplicate_rows"])}</strong></div></div>
 <section id="quality"><h2>Data quality</h2><ul>{warnings or "<li>No dataset-level flags.</li>"}</ul><h3>Missing values by column</h3>{missing_bars}
@@ -251,5 +255,5 @@ summary .muted{{display:inline-block;font-weight:400;margin-left:12px;font-size:
 <section id="columns"><h2>Column profiles</h2><p class="muted">Expand a column to see its statistics.</p>{profiles or '<p>No columns.</p>'}</section>
 <section id="relationships"><h2>Numeric relationships</h2><p class="muted">Up to {number(s["relationship_rows"])} sampled rows, using pairwise finite observations. Associations are not causal evidence.</p>{_heatmaps(s)}{corr_table}</section>
 <section id="target"><h2>Target overview</h2>{target_html}</section>
-{extra}<section><h2>Analysis settings</h2><pre>{settings}</pre></section>
+<div id="advanced">{extra}</div><section><h2>Analysis settings</h2><pre>{settings}</pre></section>
 <footer>Generated locally. Aggregate information, column names and optional category labels may still be sensitive. Review before sharing.</footer></main></body></html>"""

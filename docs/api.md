@@ -107,3 +107,5 @@ The optional investigation prioritises missing fields by missing count in the re
 `identifier_columns=()` selects up to 30 eligible fields for full-input identifier and target-copy screening; `identifier_min_rows=20` bounds minimum support. No values or raw identifiers are exported.
 
 `stratified_pairs=()` selects up to ten numeric field pairs; `stratified_group=None` selects the grouping column, `stratified_min_pairs=20` and `stratified_max_groups=20` control support and coverage. Pooled associations use pairs with known group. Group labels are hidden unless requested. A reversal is a screening observation, not proof of confounding.
+
+`investigation_findings` contains bounded evidence-linked suggestions derived from enabled diagnostics: supported strong missingness association, identifier signals, exact observed target copies, persistent KDE peaks and opposite-direction groups. Each suggestion includes a JSON evidence path, supporting values and explicit limitations. These are deterministic screening rules, not risk scores or automatic treatments. The report includes keyboard-scrollable tables and advanced-section navigation.

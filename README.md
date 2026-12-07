@@ -158,3 +158,5 @@ Optional `shape_columns` (up to 10 numeric fields) explores distribution shape u
 `identifier_columns` selects up to 30 fields for observed uniqueness, identifier-name and leading-zero signals and optional target-copy checks. Pair coverage is reported; Boolean and numeric values are not treated as identical. These are investigation candidates, not proof of leakage or automatic feature deletion.
 
 Stratified numeric relationships compare pooled and within-group Spearman coefficients, with finite-pair coverage, bounded groups and explicit direction-reversal screening. This is descriptive, not a causal adjustment or significance test.
+
+Enabled investigations now generate bounded evidence-linked suggestions, with explicit evidence paths and thresholds. The HTML report uses keyboard-scrollable tables and mobile-friendly summary bars.

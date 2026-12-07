@@ -19,6 +19,7 @@ from .exploration import mixed_relationships, subgroup_profile
 from .distribution_shape import shape_report, missing_uncertainty
 from .identifiers import screen_identifiers
 from .stratified import stratified_relationship
+from .investigation_findings import investigation_findings
 
 
 def _number(value):
@@ -380,8 +381,9 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
         raise ValueError("Select an eligible grouping field")
     stratified=[stratified_relationship(sampled,a,b,stratified_group,min_pairs=stratified_min_pairs,
                  max_groups=stratified_max_groups,include_values=include_values) for a,b in pairs]
+    suggestions=investigation_findings(missingness=investigation,identifiers=identifiers,shapes=shapes,stratified=stratified)
     return Report({
-        "stratified_relationships":stratified,"identifier_screening":identifiers,"distribution_shape":shapes,"missing_uncertainty":uncertainty,"mixed_relationships":mixed,"subgroups":subgroups,"missing_investigation": investigation, "pca": pca, "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
+        "investigation_findings":suggestions,"stratified_relationships":stratified,"identifier_screening":identifiers,"distribution_shape":shapes,"missing_uncertainty":uncertainty,"mixed_relationships":mixed,"subgroups":subgroups,"missing_investigation": investigation, "pca": pca, "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
         "rows": n, "columns": len(frame.columns), "duplicate_rows": duplicate_rows,
         "missing_cells": int(frame.isna().sum().sum()), "fields": fields,
         "correlation_columns": selected, "correlations": relationships,

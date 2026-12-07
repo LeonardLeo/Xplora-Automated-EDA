@@ -54,6 +54,10 @@ def run():
             assert page.get_by_role("heading", name="Missingness uncertainty").is_visible()
             assert page.get_by_role("heading", name="Identifier and target-copy screening").is_visible()
             assert page.get_by_role("heading", name="Stratified relationships").is_visible()
+            assert page.get_by_role("link",name="Advanced diagnostics").is_visible()
+            if width==390:
+                assert page.locator(".scroll:not(.heat-scroll)").evaluate_all("(nodes) => nodes.some(n => n.scrollWidth > n.clientWidth)")
+                assert page.locator(".bar-row > span").first.evaluate("(n) => n.getBoundingClientRect().width > 200")
             # Audit the real rendered document, including expanded sections.
             page.locator("details").evaluate_all("(nodes) => nodes.forEach(n => n.open = true)")
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Expanded report overflow"
