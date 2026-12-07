@@ -74,7 +74,7 @@ def _script_json(value):
     return json.dumps(value,ensure_ascii=True,allow_nan=False,separators=(",",":")).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
 
 
-def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None):
+def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None,extra_panels=()):
     """Render lazy workspace; preserve full static content for no-script fallback."""
     parser=Parser(static_html)
     main=next(parser.root.descendants("main"))
@@ -168,15 +168,14 @@ def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None):
         label=heading.text() if heading else "Report details"
         key=node.attrs.get("id") or "section-"+str(len(panels)+1)
         body=Node("div",children=[c for c in node.children if c is not heading])
-        content=transform(body)
         if key=="relationships" and heatmap and heatmap["columns"]:
             matrix=widget({"kind":"heatmap",**heatmap})
-            rows=[[p["left"],p["right"],p["method"],
-                   "N/A" if p["coefficient"] is None else format(p["coefficient"],".6g"),
-                   str(p["paired_rows"])] for p in heatmap["pairs"]]
-            pairs=widget({"kind":"table","columns":["First","Second","Method","Coefficient","Paired rows"],
-                          "rows":rows,"correlation_filters":True})
+            pairs=widget({"kind":"pairs","source_widget":len(widgets)-1})
             content='<p class="muted">Only computed relationships are available. Change analytical coverage in Python, not in the display.</p>'+widget({"kind":"tabs","tabs":[{"label":"Correlation matrix","html":matrix},{"label":"Pair results","html":pairs}]})
+        elif label=="Subgroup exploration" and summary.get("subgroups"):
+            content=widget({"kind":"subgroup","data":summary["subgroups"]})
+        else:
+            content=transform(body)
         panels.append({"id":key,"label":label,"html":content})
     for child in main.children:
         if not isinstance(child,Node):
@@ -187,7 +186,10 @@ def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None):
             for section in child.children:
                 if isinstance(section,Node) and section.tag=="section":
                     add_panel(section)
-    payload={"title":title,"subtitle":subtitle,"metrics":metrics,"panels":panels,"widgets":widgets,"summary":summary}
+    for panel in extra_panels:
+        content=widget({"kind":"table","columns":panel["columns"],"rows":panel["rows"]})
+        panels.append({"id":panel["id"],"label":panel["label"],"html":content})
+    payload={"title":title,"subtitle":subtitle,"metrics":metrics,"panels":panels,"widgets":widgets}
     assets=files("xplora_eda").joinpath("assets")
     style=assets.joinpath("workspace.css").read_text(encoding="utf-8")
     script=assets.joinpath("workspace.js").read_text(encoding="utf-8")
@@ -196,7 +198,7 @@ def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None):
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'">'
             '<title>'+escape(title)+'</title><style>'+css+"\n"+style+'</style></head><body>'
             '<noscript>'+fallback+'</noscript><div id="workspace" hidden></div>'
-            '<script type="application/json" id="report-data">'+_script_json(payload)+'</script><script>'+script+'</script></body></html>')
+            '<script type="application/json" id="report-data">'+_script_json(payload)+'</script><script type="application/json" id="complete-report">'+_script_json(summary)+'</script><script>'+script+'</script></body></html>')
 
 
 def eda_workspace(summary,static_html):

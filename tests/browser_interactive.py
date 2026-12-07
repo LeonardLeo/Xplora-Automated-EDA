@@ -2,6 +2,9 @@
 from pathlib import Path
 import json
 import time
+import os
+import csv
+from xplora_eda.interactive import render_workspace
 import pandas as pd
 import numpy as np
 from playwright.sync_api import sync_playwright
@@ -19,6 +22,11 @@ def main():
     path=out/"wide.html";report.to_interactive_html(path)
     small=out/"small.html";analyse(frame.iloc[:,:5]).to_interactive_html(small)
     wide=out/"thousand.html";analyse(pd.DataFrame(np.arange(5000).reshape(5,1000),columns=[f"field_{i:04}" for i in range(1000)]),max_correlation_columns=2).to_interactive_html(wide)
+    # Presentation-only fixture: current analytical group cap remains unchanged.
+    groups=[{"group":f"Group {i:03}","rows":50,"fields":[{"column":"reading","missing_fraction":i/1000,"finite_rows":50,"median":float(i)}]} for i in range(500)]
+    group_summary={"subgroups":{"groups":groups,"covered_rows":25000,"sample_rows":25000,"interpretation":"Generated presentation stress fixture."},"exact_integer":2**63+1}
+    groups_path=out/"groups-500.html"
+    groups_path.write_text(render_workspace('<html><head><style></style></head><body><main><section><h2>Subgroup exploration</h2><p>Generated fixture</p></section></main></body></html>',title="Xplora group fixture",subtitle="Presentation only",metrics=[],summary=group_summary),encoding="utf-8")
     results=[]
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True)
@@ -64,6 +72,20 @@ def main():
             assert "19,900" in page.locator(".pager .range").inner_text()
             page.screenshot(path=str(out/f"pairs-{width}.png"))
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+            if width<=760:page.get_by_text("Filters & display",exact=True).click()
+            page.get_by_role("searchbox").fill("measurement_199")
+            with page.expect_download() as event:page.get_by_role("button",name="Export filtered CSV",exact=True).click()
+            csv_path=event.value.path()
+            with open(csv_path,encoding="utf-8",newline="") as stream:exported=list(csv.reader(stream))
+            assert len(exported)>10 and all("measurement_199" in r[:2] for r in exported[1:])
+            page.get_by_role("searchbox").fill("")
+            if os.environ.get("XPLORA_AXE_JS"):
+                page.evaluate(Path(os.environ["XPLORA_AXE_JS"]).read_text(encoding="utf-8"))
+                audit=page.evaluate("async () => await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})")
+                violations=[{"id":v["id"],"impact":v["impact"]} for v in audit["violations"]]
+                (out/f"accessibility-{width}.json").write_text(json.dumps(violations,indent=2),encoding="utf-8")
+                print(f"Interactive accessibility {width}: {violations}")
+                assert not violations,violations
             assert not errors and not external,(errors,external)
             results.append({"width":width,"load_seconds":elapsed,"live_nodes":page.locator("#workspace *").count()})
             page.close()
@@ -72,6 +94,17 @@ def main():
         assert page.locator(".catalogue > button").count()==10
         page.get_by_role("searchbox").fill("field_0999");assert page.locator(".catalogue > button").count()==1
         page.screenshot(path=str(out/"thousand-search.png"));page.close()
+        page=browser.new_page(viewport={"width":1440,"height":900})
+        page.goto(groups_path.resolve().as_uri());page.locator(".sidebar").get_by_role("button",name="Subgroup exploration",exact=True).click()
+        page.get_by_text("Select groups (up to 5)",exact=True).click()
+        page.get_by_role("button",name="Clear groups",exact=True).click()
+        page.get_by_role("searchbox").fill("Group 499")
+        page.get_by_label("Group 499 · 50 rows").check()
+        assert "Group 499" in page.locator(".table-frame").inner_text()
+        page.screenshot(path=str(out/"groups-500.png"))
+        with page.expect_download() as event:page.get_by_role("button",name="Export JSON",exact=True).click()
+        assert json.loads(Path(event.value.path()).read_text(encoding="utf-8"))["exact_integer"]==2**63+1
+        page.close()
         page=browser.new_page(java_script_enabled=False);page.goto(small.resolve().as_uri());assert page.get_by_role("heading",name="Column profiles").is_visible();page.close()
         browser.close()
     (out/"metrics.json").write_text(json.dumps(results,indent=2),encoding="utf-8")

@@ -14,7 +14,9 @@ def test_interactive_export_preserves_analysis(tmp_path):
     # Script payload is encoded, not executable field content.
     payload=next(n for n in parsed.root.descendants("script") if n.attrs.get("id")=="report-data")
     decoded=json.loads("".join(payload.children))
-    assert decoded["summary"]==before
+    complete=next(n for n in parsed.root.descendants("script") if n.attrs.get("id")=="complete-report")
+    assert json.loads("".join(complete.children))==before
+    assert "summary" not in decoded
     assert r.to_dict()==before
     assert "<script>alert(1)</script>" not in html
     assert "<noscript>" in html

@@ -42,13 +42,23 @@ function tableWidget(host,d){
  minStrength.type="number";minStrength.min=0;minStrength.max=1;minStrength.step=.1;minStrength.value=0;
  minSupport.type="number";minSupport.min=0;minSupport.value=0;
  const exportBtn=btn("Export filtered CSV",()=>{const cols=[...visible].sort((a,b)=>a-b);download("xplora-filtered.csv",[cols.map(i=>csvCell(d.columns[i])).join(","),...filtered.map(r=>cols.map(i=>csvCell(r[i])).join(","))].join("\r\n"),"text/csv;charset=utf-8")});
- if(!compact)toolbar.append(ctrl("Search",q,"search"),ctrl("Rows per page",sizes));if(d.columns.length>2){toolbar.append(picker);const view=btn(cards?"Table view":"Card view",()=>{cards=!cards;view.textContent=cards?"Table view":"Card view";render()});toolbar.append(view)}if(d.correlation_filters)toolbar.append(ctrl("Method filter",method),ctrl("Minimum |r|",minStrength),ctrl("Minimum paired rows",minSupport));toolbar.append(exportBtn);host.append(toolbar,box,foot);
+ const options=el("div","tool-options"),advanced=el("details","advanced-controls");
+ advanced.open=!narrow;advanced.append(el("summary","","Filters & display"),options);
+ if(!compact)toolbar.append(ctrl("Search",q,"search"));
+ if(!compact)options.append(ctrl("Rows per page",sizes));
+ if(d.columns.length>2){options.append(picker);const view=btn(cards?"Table view":"Card view",()=>{cards=!cards;view.textContent=cards?"Table view":"Card view";render()});options.append(view)}
+ if(d.correlation_filters)options.append(ctrl("Method filter",method),ctrl("Minimum |r|",minStrength),ctrl("Minimum paired rows",minSupport));
+ options.append(exportBtn);
+ if(compact)toolbar.append(exportBtn);else toolbar.append(advanced);
+ const topPager=el("div","quick-pager");host.append(toolbar,topPager,box,foot);
  function render(){
   const query=q.value.trim().toLowerCase();filtered=query?d.rows.filter(r=>r.some(c=>c.toLowerCase().includes(query))):d.rows.slice();
   if(d.correlation_filters)filtered=filtered.filter(r=>(!method.value||r[2]===method.value)&&(r[3]==="N/A"?Number(minStrength.value)===0:Math.abs(Number(r[3]))>=Number(minStrength.value))&&Number(r[4])>=Number(minSupport.value));
   foot.hidden=filtered.length<=state.size;
   if(sort>=0)filtered.sort((a,b)=>{const x=comparable(a[sort]),y=comparable(b[sort]);return dir*(x!==null&&y!==null?x-y:a[sort].localeCompare(b[sort],undefined,{numeric:true}))});
   const start=pager(foot,filtered.length,state,render),cols=[...visible].sort((a,b)=>a-b);
+  topPager.hidden=filtered.length<=state.size;topPager.replaceChildren(el("span","hint",filtered.length?num(start+1)+"–"+num(Math.min(start+state.size,filtered.length))+" of "+num(filtered.length):"No matches"));
+  const prevTop=btn("‹ Previous page",()=>{state.page--;render()}),nextTop=btn("Next page ›",()=>{state.page++;render()});prevTop.disabled=state.page===1;nextTop.disabled=start+state.size>=filtered.length;topPager.append(prevTop,nextTop);
   if(cards){const cardsHost=el("div","card-results");filtered.slice(start,start+state.size).forEach(r=>{const card=el("article","result-card"),heading=el("h3","",r[cols[0]]);card.append(heading);const dl=el("dl");cols.slice(1).forEach(i=>{dl.append(el("dt","",d.columns[i]),el("dd","",r[i]))});card.append(dl);cardsHost.append(card)});box.replaceChildren(cardsHost);box.classList.add("card-frame");if(!filtered.length)box.append(el("p","empty","No rows match your search."));return}
   box.classList.remove("card-frame");const table=el("table"),head=el("thead"),tr=el("tr"),body=el("tbody");
   cols.forEach(i=>{const th=el("th");th.scope="col";if(sort===i)th.setAttribute("aria-sort",dir===1?"ascending":"descending");th.append(btn(d.columns[i]+(sort===i?(dir===1?" ↑":" ↓"):""),()=>{dir=sort===i?-dir:1;sort=i;state.page=1;render()}));tr.append(th)});
@@ -71,7 +81,7 @@ function catalogue(host,d){
   const start=pager(footer,items.length,state,render);list.replaceChildren();
   items.slice(start,start+state.size).forEach(({v,i})=>{
    if(d.kind==="list"){const n=el("div");n.innerHTML=v.html;list.append(n);hydrate(n);return}
-   const b=btn("",()=>{selected=selected===i?null:i;render();if(selected!==null){detail.querySelector("h3").focus({preventScroll:true});detail.scrollIntoView({block:"start"})}});
+   const b=btn("",()=>{selected=selected===i?null:i;render();if(selected!==null){detail.querySelector("h3").focus({preventScroll:true});pane.scrollTop=0;if(window.innerWidth<=760)window.scrollTo(0,0)}});
    const label=el("span","item-label",v.label);if(v.meta)label.append(el("small","item-meta",v.meta));b.append(label);
    b.setAttribute("aria-expanded",String(selected===i));b.append(el("span","hint",selected===i?"Close":"Open ›"));list.append(b);
   });
@@ -116,12 +126,35 @@ function tabs(host,d){
  const buttons=d.tabs.map((t,i)=>btn(t.label,()=>show(i)));buttons.forEach(b=>bar.append(b));
  function show(i){buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));view.innerHTML=d.tabs[i].html;hydrate(view)}show(0);
 }
-function hydrate(host){host.querySelectorAll("[data-widget]").forEach(n=>{if(n.dataset.ready)return;n.dataset.ready="1";const d=data.widgets[Number(n.dataset.widget)];if(d.kind==="table")tableWidget(n,d);else if(d.kind==="catalogue"||d.kind==="list")catalogue(n,d);else if(d.kind==="tree")treeWidget(n,d);else if(d.kind==="heatmap")heatmap(n,d);else if(d.kind==="tabs")tabs(n,d)})}
+
+function subgroup(host,d){
+ const groups=d.data.groups,fields=[...new Set(groups.flatMap(g=>g.fields.map(f=>f.column)))];
+ host.append(el("p","hint",d.data.interpretation),el("p","hint",num(d.data.covered_rows)+" of "+num(d.data.sample_rows)+" sampled rows covered; "+num(groups.length)+" reported groups."));
+ if(!groups.length||!fields.length){host.append(el("p","empty","No groups meet the support requirements."));return}
+ const selected=new Set(groups.slice(0,Math.min(3,groups.length)).map((_,i)=>i)),field=select(fields.map(x=>[x,x]),fields[0]),picker=el("details","picker"),body=el("div","picker-body"),q=searchBox("Search reported groups…"),options=el("div"),foot=el("div","pager"),toolbar=el("div","toolbar"),status=el("p","hint"),comparison=el("div");
+ const state={page:1,size:10};
+ picker.append(el("summary","","Select groups (up to 5)"),body);body.append(ctrl("Search groups",q),btn("Clear groups",()=>{selected.clear();renderOptions();renderComparison()}),options,foot);
+ toolbar.append(ctrl("Measurement",field,"search"),picker);host.append(toolbar,status,comparison);
+ function name(g){return g.value??g.group}
+ function renderOptions(){
+  const items=groups.map((g,i)=>({g,i})).filter(({g})=>String(name(g)).toLowerCase().includes(q.value.toLowerCase()));
+  const start=pager(foot,items.length,state,renderOptions);options.replaceChildren();
+  items.slice(start,start+state.size).forEach(({g,i})=>{const cb=el("input");cb.type="checkbox";cb.checked=selected.has(i);cb.disabled=!cb.checked&&selected.size>=5;cb.addEventListener("change",()=>{cb.checked?selected.add(i):selected.delete(i);renderOptions();renderComparison()});const label=el("label");label.append(cb,el("span","",name(g)+" · "+num(g.rows)+" rows"));options.append(label)});
+ }
+ function renderComparison(){
+  const rows=[...selected].map(i=>{const g=groups[i],f=g.fields.find(f=>f.column===field.value)||{};return [String(name(g)),String(g.rows),f.missing_fraction==null?"N/A":(f.missing_fraction*100).toFixed(1)+"%",String(f.finite_rows??"N/A"),String(f.q1??"N/A"),String(f.median??"N/A"),String(f.q3??"N/A")]});
+  status.textContent=selected.size+" of "+groups.length+" reported groups selected.";
+  comparison.replaceChildren();tableWidget(comparison,{kind:"table",columns:["Group","Rows","Missing share","Finite rows","Q1","Median","Q3"],rows});
+ }
+ q.addEventListener("input",()=>{state.page=1;renderOptions()});field.addEventListener("change",renderComparison);renderOptions();renderComparison();
+}
+
+function hydrate(host){host.querySelectorAll("[data-widget]").forEach(n=>{if(n.dataset.ready)return;n.dataset.ready="1";const d=data.widgets[Number(n.dataset.widget)];if(d.kind==="table")tableWidget(n,d);else if(d.kind==="catalogue"||d.kind==="list")catalogue(n,d);else if(d.kind==="tree")treeWidget(n,d);else if(d.kind==="heatmap")heatmap(n,d);else if(d.kind==="tabs")tabs(n,d);else if(d.kind==="subgroup")subgroup(n,d);else if(d.kind==="pairs"){const pairs=data.widgets[d.source_widget].pairs;tableWidget(n,{kind:"table",columns:["First","Second","Method","Coefficient","Paired rows"],rows:pairs.map(p=>[p.left,p.right,p.method,p.coefficient===null?"N/A":String(p.coefficient),String(p.paired_rows)]),correlation_filters:true})}})}
 const top=el("header","topbar"),brand=el("div","brand",data.title),actions=el("div","actions"),shell=el("div","shell"),side=el("aside","sidebar"),nav=el("nav"),pane=el("main","pane"),mobile=el("div","mobile-nav");
 nav.setAttribute("aria-label","Workspace sections");side.append(el("p","navtitle","WORKSPACE"),nav);
 const all=[{id:"overview",label:"Overview"},...data.panels],mobileSelect=select(all.map(p=>[p.id,p.label]),"overview");mobile.append(ctrl("Section",mobileSelect));
 const focus=btn("Focus view",()=>{const on=shell.classList.toggle("focus");focus.textContent=on?"Exit focus":"Focus view";focus.setAttribute("aria-pressed",String(on))});focus.className="focus-btn";focus.setAttribute("aria-pressed","false");
-actions.append(focus,btn("Export JSON",()=>download("xplora-report.json",JSON.stringify(data.summary,null,2),"application/json")));
+actions.append(focus,btn("Export JSON",()=>download("xplora-report.json",document.getElementById("complete-report").textContent,"application/json")));
 top.append(brand,el("span","topnote","Offline analytical workspace"),actions);shell.append(side,pane);root.append(top,mobile,shell);
 const buttons=new Map();all.forEach(p=>{const b=btn(p.label,()=>show(p.id));buttons.set(p.id,b);nav.append(b)});
 function show(id){const p=all.find(x=>x.id===id)||all[0];mobileSelect.value=p.id;buttons.forEach((b,k)=>{if(k===p.id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});pane.replaceChildren(el("div","crumb","Workspace / "+p.label));const heading=el("h1","",p.label);heading.tabIndex=-1;pane.append(heading);

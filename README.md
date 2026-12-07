@@ -88,3 +88,5 @@ Full profiling requires in-memory tabular data. Optional streaming CSV token ins
 ## Interactive workspace (development)
 
 `report.to_interactive_html('workspace.html')` adds an offline, section-based workspace with searchable paginated tables, column selection, focused heatmaps and lazy detail navigation. `to_html()` retains the static report. The new interface is opt-in during browser and usability verification; analytical coverage does not change.
+
+See [interactive reporting guide](docs/interactive.md) for display controls, limits and export semantics.
