@@ -16,6 +16,7 @@ from .covariance import covariance_screen
 from .multivariate import principal_components
 from .missing_investigation import investigate_missingness
 from .exploration import mixed_relationships, subgroup_profile
+from .distribution_shape import shape_report, missing_uncertainty
 
 
 def _number(value):
@@ -181,7 +182,8 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
             trend=False, max_trend_points=500, pca_components=None, missing_investigation=False,
             missing_min_group_rows=20, missing_max_fields=10, missing_max_candidates=20,
             mixed_columns=(), subgroup_column=None, subgroup_fields=(),
-            subgroup_min_rows=20, subgroup_max_groups=20):
+            subgroup_min_rows=20, subgroup_max_groups=20,
+            shape_columns=(), shape_max_points=2000, uncertainty_columns=(), uncertainty_confidence=.95):
     """Profile a DataFrame or CSV without changing it.
 
     Value labels are omitted by default. Aggregate statistics can still disclose
@@ -344,8 +346,21 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
     numeric_fields=[c for c in frame if fields[c]["kind"]=="numeric"]
     mixed=mixed_relationships(sampled,mixed_columns,numeric_fields,min_pairs=min_pairs,max_levels=max_category_levels) if mixed_columns else None
     subgroups=subgroup_profile(sampled,subgroup_column,subgroup_fields,numeric_fields,min_rows=subgroup_min_rows,max_groups=subgroup_max_groups,include_values=include_values) if subgroup_fields else None
+    def diagnostic_fields(names,limit):
+        if isinstance(names,str):
+            raise TypeError("Specify a sequence of field names")
+        names=tuple(names)
+        if len(names)>limit or len(set(names))!=len(names) or any(c not in frame for c in names):
+            raise ValueError(f"Select at most {limit} distinct existing fields")
+        return names
+    shape_columns=diagnostic_fields(shape_columns,10)
+    uncertainty_columns=diagnostic_fields(uncertainty_columns,30)
+    if any(c not in numeric_fields for c in shape_columns):
+        raise ValueError("Distribution shape requires numeric fields")
+    shapes=shape_report(sampled,shape_columns,max_points=shape_max_points,seed=random_state) if shape_columns else None
+    uncertainty=missing_uncertainty(frame,uncertainty_columns,confidence=uncertainty_confidence) if uncertainty_columns else None
     return Report({
-        "mixed_relationships":mixed,"subgroups":subgroups,"missing_investigation": investigation, "pca": pca, "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
+        "distribution_shape":shapes,"missing_uncertainty":uncertainty,"mixed_relationships":mixed,"subgroups":subgroups,"missing_investigation": investigation, "pca": pca, "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
         "rows": n, "columns": len(frame.columns), "duplicate_rows": duplicate_rows,
         "missing_cells": int(frame.isna().sum().sum()), "fields": fields,
         "correlation_columns": selected, "correlations": relationships,
@@ -367,5 +382,7 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
                      "missing_min_group_rows": missing_min_group_rows, "missing_max_fields": missing_max_fields,
                      "missing_max_candidates": missing_max_candidates, "mixed_columns":list(mixed_columns),
                      "subgroup_column":subgroup_column,"subgroup_fields":list(subgroup_fields),
-                     "subgroup_min_rows":subgroup_min_rows,"subgroup_max_groups":subgroup_max_groups},
+                     "subgroup_min_rows":subgroup_min_rows,"subgroup_max_groups":subgroup_max_groups,
+                     "shape_columns":list(shape_columns),"shape_max_points":shape_max_points,
+                     "uncertainty_columns":list(uncertainty_columns),"uncertainty_confidence":uncertainty_confidence},
     })

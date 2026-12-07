@@ -148,6 +148,19 @@ def render_html(s):
     for key, heading in (("temporal", "Time-series diagnostics"), ("multivariate_screening", "Multivariate screening"), ("covariance_screening", "Covariance-aware screening")):
         if s.get(key) is not None:
             extra += f'<section><h2>{heading}</h2><pre>{text(json.dumps(s[key], indent=2, ensure_ascii=False))}</pre></section>'
+    shapes=s.get("distribution_shape")
+    if shapes is not None:
+        extra += '<section><h2>Distribution shape investigation</h2><p class="muted">Exploratory KDE peak counts across three bandwidths; not a formal multimodality test.</p>'+_table(
+            ["Field","Finite sample","Bowley skew","Peak counts","Multiple peaks across bandwidths","Status"],
+            [(a["column"],number(a["finite_sample_rows"]),number(a["bowley_skew"]),", ".join(str(b["peak_count"]) for b in a["bandwidth_checks"]) or "N/A",
+              number(a["persistent_multiple_peaks"]),a["status"]) for a in shapes["columns"]])+'</section>'
+    uncertainty=s.get("missing_uncertainty")
+    if uncertainty is not None:
+        extra += '<section><h2>Missingness uncertainty</h2><p class="muted">'+text(
+            f'{uncertainty["confidence"]:.1%} Wilson intervals. '+uncertainty["interpretation"])+'</p>'+_table(
+            ["Field","Missing","Rows","Observed fraction","Interval"],
+            [(a["column"],number(a["missing_rows"]),number(a["rows"]),share(a["observed_fraction"]),
+              " to ".join(share(x) for x in a["wilson_interval"]) if a["wilson_interval"] is not None else "N/A") for a in uncertainty["fields"]])+'</section>'
     mixed=s.get("mixed_relationships")
     if mixed is not None:
         extra += '<section><h2>Mixed-type relationships</h2><p class="muted">'+text(mixed["interpretation"])+'</p>'+_table(

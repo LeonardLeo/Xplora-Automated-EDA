@@ -99,3 +99,7 @@ The optional investigation prioritises missing fields by missing count in the re
 ### Conditional and mixed-type exploration
 
 `mixed_columns` (default `()`) selects 2–30 eligible fields for pairwise mixed-type associations. `subgroup_column` and `subgroup_fields` (default `None` and `()`) request descriptive profiles by observed group, up to 30 selected fields. `subgroup_min_rows` (20) sets group and finite numeric support; `subgroup_max_groups` (20, maximum 50) limits the largest reported groups. All use the relationship sample. Labels remain hidden unless explicitly enabled. Small-group suppression is not anonymisation. Different association measures are not interchangeable, and group profiles cannot establish causation or fairness.
+
+### Distribution shape and uncertainty
+
+`shape_columns=()` selects up to 10 numeric fields; `shape_max_points=2000` bounds finite KDE samples (30–5000). Three Scott bandwidth multipliers and a 256-point grid produce descriptive peak counts; low variation suppresses the diagnostic. `uncertainty_columns=()` selects up to 30 fields for Wilson intervals on full-input missingness fractions; `uncertainty_confidence=.95` is configurable from .5 to .999. Intervals require independent Bernoulli sampling and are not adjusted for clustering or multiplicity.

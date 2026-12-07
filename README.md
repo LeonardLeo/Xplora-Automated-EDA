@@ -152,3 +152,5 @@ Use `analyse(data, missing_investigation=True)` to examine missingness indicator
 ## Conditional exploration
 
 `analyse(data, mixed_columns=("region", "amount", "status"), subgroup_column="region", subgroup_fields=("amount", "status"))` enables bounded mixed-type comparisons and subgroup profiles. The report discloses paired counts, skipped comparisons, group coverage, missingness, and supported numeric quartiles. Group values are hidden by default. These are descriptive diagnostics rather than causal or fairness conclusions.
+
+Optional `shape_columns` (up to 10 numeric fields) explores distribution shape using bounded KDE peak counts at three bandwidths and Bowley skew. `uncertainty_columns` (up to 30 fields) returns Wilson intervals for missing proportions under independent sampling assumptions. Neither is a formal test of population mixtures or missingness mechanisms.
