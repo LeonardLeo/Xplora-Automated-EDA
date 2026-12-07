@@ -1,6 +1,9 @@
 (()=>{"use strict";
 const data=JSON.parse(document.getElementById("report-data").textContent);
 const root=document.getElementById("workspace");
+// Report-local state; never stored in browser storage.
+const widgetStates=new WeakMap();
+function saved(d,defaults){if(!widgetStates.has(d))widgetStates.set(d,defaults);return widgetStates.get(d)}
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
 const btn=(text,fn)=>{const n=el("button","",text);n.type="button";n.addEventListener("click",fn);return n};
 const ctrl=(label,node,cls="")=>{const wrap=el("label","control "+cls);wrap.append(el("span","",label),node);return wrap};
@@ -25,7 +28,7 @@ function pager(host,total,state,render){
 }
 function comparable(x){const s=x.trim().replace(/,/g,"");if(/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?%?$/i.test(s))return Number(s.replace("%",""))/(s.endsWith("%")?100:1);return null}
 function tableWidget(host,d){
- const narrow=window.innerWidth<=760, state={page:1,size:narrow?5:10}, toolbar=el("div","toolbar"), box=frame(), foot=el("div","pager"), q=searchBox("Search all columns…");
+ const narrow=window.innerWidth<=760, state=saved(d,{page:1,size:narrow?5:10}), toolbar=el("div","toolbar"), box=frame(), foot=el("div","pager"), q=searchBox("Search all columns…");
  const sizes=select([5,10,25,50,100].map(n=>[n,n]),state.size);
  let sort=-1,dir=1,visible=new Set(d.columns.map((_,i)=>i).slice(0,6)),filtered=d.rows;
  const outcome=d.columns.indexOf("Outcome"),coefficient=d.columns.indexOf("Coefficient");
@@ -33,6 +36,7 @@ function tableWidget(host,d){
  else if(narrow&&d.correlation_filters)visible=new Set([0,1,coefficient,4]);
  else if(narrow)visible=new Set(d.columns.map((_,i)=>i).slice(0,4));
  let cards=narrow&&d.columns.length>2;
+ if(state.visible){visible=new Set(state.visible);cards=state.cards;sort=state.sort;dir=state.dir;q.value=state.query}
  const picker=el("details","picker"), summary=el("summary","","Columns"), checks=el("div","picker-body");
  picker.append(summary,checks);
  d.columns.forEach((c,i)=>{const cb=el("input");cb.type="checkbox";cb.checked=visible.has(i);cb.disabled=i===0;cb.addEventListener("change",()=>{cb.checked?visible.add(i):visible.delete(i);render()});const l=el("label");l.append(cb,el("span","",c));checks.append(l)});
@@ -40,12 +44,14 @@ function tableWidget(host,d){
  const method=select([["","All methods"],...[...new Set(d.rows.map(r=>r[2]))].filter(Boolean).map(v=>[v,v])],"");
  const minStrength=el("input"),minSupport=el("input");
  minStrength.type="number";minStrength.min=0;minStrength.max=1;minStrength.step=.1;minStrength.value=0;
- minSupport.type="number";minSupport.min=0;minSupport.value=0;
+ minSupport.type="number";minSupport.min=0;minSupport.value=state.minSupport??0;
+ method.value=state.method??"";minStrength.value=state.minStrength??0;
  const exportBtn=btn("Export filtered CSV",()=>{const cols=[...visible].sort((a,b)=>a-b);download("xplora-filtered.csv",[cols.map(i=>csvCell(d.columns[i])).join(","),...filtered.map(r=>cols.map(i=>csvCell(r[i])).join(","))].join("\r\n"),"text/csv;charset=utf-8")});
  const options=el("div","tool-options"),advanced=el("details","advanced-controls");
  const sortBy=select([["-1","Original order"],...d.columns.map((c,i)=>[String(i),c])],"-1"),direction=select([["1","Ascending"],["-1","Descending"]],"1");
  sortBy.addEventListener("change",()=>{sort=Number(sortBy.value);state.page=1;render()});direction.addEventListener("change",()=>{dir=Number(direction.value);state.page=1;render()});
- advanced.open=!narrow;advanced.append(el("summary","","Filters & display"),options);
+ sortBy.value=String(sort);direction.value=String(dir);
+ advanced.open=state.advanced??!narrow;advanced.addEventListener("toggle",()=>{state.advanced=advanced.open});picker.open=state.picker??false;picker.addEventListener("toggle",()=>{state.picker=picker.open});advanced.append(el("summary","","Filters & display"),options);
  if(!compact)toolbar.append(ctrl("Search",q,"search"));
  if(!compact)options.append(ctrl("Rows per page",sizes),ctrl("Sort by",sortBy),ctrl("Direction",direction));
  if(d.columns.length>2){options.append(picker);const view=btn(cards?"Table view":"Card view",()=>{cards=!cards;view.textContent=cards?"Table view":"Card view";render()});options.append(view)}
@@ -54,6 +60,7 @@ function tableWidget(host,d){
  if(compact)toolbar.append(exportBtn);else if(narrow)toolbar.append(advanced);else toolbar.append(...Array.from(options.children));
  const topPager=el("div","quick-pager");host.append(toolbar,topPager,box,foot);
  function render(){
+  Object.assign(state,{query:q.value,visible:[...visible],cards,sort,dir,method:method.value,minStrength:minStrength.value,minSupport:minSupport.value});
   const query=q.value.trim().toLowerCase();filtered=query?d.rows.filter(r=>r.some(c=>c.toLowerCase().includes(query))):d.rows.slice();
   if(d.correlation_filters)filtered=filtered.filter(r=>(!method.value||r[2]===method.value)&&(r[3]==="N/A"?Number(minStrength.value)===0:Math.abs(Number(r[3]))>=Number(minStrength.value))&&Number(r[4])>=Number(minSupport.value));
   foot.hidden=filtered.length<=state.size;
@@ -71,11 +78,13 @@ function tableWidget(host,d){
  q.addEventListener("input",()=>{state.page=1;render()});sizes.addEventListener("change",()=>{state.size=Number(sizes.value);state.page=1;render()});[method,minStrength,minSupport].forEach(n=>n.addEventListener("change",()=>{state.page=1;render()}));render();
 }
 function catalogue(host,d){
- const state={page:1,size:window.innerWidth<=760?5:10},q=searchBox("Find a field or result…"),sizes=select([5,10,25,50,100].map(n=>[n,n]),state.size),toolbar=el("div","toolbar"),list=el("div","catalogue"),footer=el("div","pager"),detail=el("div","detailview");
- detail.hidden=true;let selected=null;
+ const state=saved(d,{page:1,size:window.innerWidth<=760?5:10}),q=searchBox("Find a field or result…"),sizes=select([5,10,25,50,100].map(n=>[n,n]),state.size),toolbar=el("div","toolbar"),list=el("div","catalogue"),footer=el("div","pager"),detail=el("div","detailview");
+ detail.hidden=true;let selected=state.selected??null;
  const isFields=d.items.some(v=>v.kind!==undefined),type=select([["","All types"],...[...new Set(d.items.map(v=>v.kind).filter(Boolean))].sort().map(v=>[v,v])],""),order=select([["original","Original order"],["name","Field name"],["missing","Missingness ↓"],["distinct","Distinct values ↓"]],"original");
+ q.value=state.query??"";type.value=state.type??"";order.value=state.order??"original";
  toolbar.append(ctrl("Search",q,"search"));if(isFields)toolbar.append(ctrl("Data type",type),ctrl("Sort by",order));toolbar.append(ctrl("Items per page",sizes));host.append(toolbar,list,footer,detail);
  function render(){
+  Object.assign(state,{query:q.value,type:type.value,order:order.value,selected});
   const query=q.value.trim().toLowerCase(),items=d.items.map((v,i)=>({v,i})).filter(x=>(x.v.label+" "+(x.v.meta||"")).toLowerCase().includes(query)&&(!isFields||!type.value||x.v.kind===type.value));
   if(isFields&&order.value==="name")items.sort((a,b)=>a.v.label.localeCompare(b.v.label,undefined,{numeric:true}));
   if(isFields&&order.value==="missing")items.sort((a,b)=>(b.v.missing??-1)-(a.v.missing??-1));
@@ -83,18 +92,18 @@ function catalogue(host,d){
   const start=pager(footer,items.length,state,render);list.replaceChildren();
   items.slice(start,start+state.size).forEach(({v,i})=>{
    if(d.kind==="list"){const n=el("div");n.innerHTML=v.html;list.append(n);hydrate(n);return}
-   const b=btn("",()=>{selected=selected===i?null:i;render();if(selected!==null){detail.querySelector("h3").focus({preventScroll:true});pane.scrollTop=0;if(window.innerWidth<=760)window.scrollTo(0,0)}});
+   const b=btn("",()=>{selected=selected===i?null:i;state.distribution=false;render();if(selected!==null){detail.querySelector("h3").focus({preventScroll:true});pane.scrollTop=0;if(window.innerWidth<=760)window.scrollTo(0,0)}});
    const label=el("span","item-label",v.label);if(v.meta)label.append(el("small","item-meta",v.meta));b.append(label);
    b.setAttribute("aria-expanded",String(selected===i));b.append(el("span","hint",selected===i?"Close":"Open ›"));list.append(b);
   });
   if(!items.length)list.append(el("p","empty","No matching results."));
-  if(selected===null||!items.some(x=>x.i===selected)){detail.hidden=true;detail.replaceChildren();selected=null;toolbar.hidden=list.hidden=footer.hidden=false}
+  if(selected===null||!items.some(x=>x.i===selected)){detail.hidden=true;detail.replaceChildren();selected=null;state.selected=null;toolbar.hidden=list.hidden=footer.hidden=false}
   else{toolbar.hidden=list.hidden=footer.hidden=true;detail.hidden=false;const h=el("h3","",d.items[selected].label);h.tabIndex=-1;const body=el("div");body.innerHTML=d.items[selected].html;const back=btn("← Back to results",()=>{selected=null;render();list.querySelector("button")?.focus()});detail.replaceChildren(back,h);
    if(isFields){const inner=body.querySelector(".detail"),distribution=inner?.querySelector("h4");
     if(inner&&distribution){const stats=el("div"),dist=el("div"),bar=el("div","tabbar");let seen=false;
      [...inner.childNodes].forEach(n=>{if(n===distribution)seen=true;(seen?dist:stats).append(n)});
      const b1=btn("Statistics",()=>switchTab(false)),b2=btn("Distribution",()=>switchTab(true));bar.append(b1,b2);detail.append(bar,stats,dist);
-     function switchTab(showDist){stats.hidden=showDist;dist.hidden=!showDist;b1.setAttribute("aria-pressed",String(!showDist));b2.setAttribute("aria-pressed",String(showDist));hydrate(showDist?dist:stats)}switchTab(false);
+     function switchTab(showDist){state.distribution=showDist;stats.hidden=showDist;dist.hidden=!showDist;b1.setAttribute("aria-pressed",String(!showDist));b2.setAttribute("aria-pressed",String(showDist));hydrate(showDist?dist:stats)}switchTab(state.distribution??false);
     }else{detail.append(body);hydrate(body)}
    }else{detail.append(body);hydrate(body)}
   }
@@ -102,7 +111,7 @@ function catalogue(host,d){
  q.addEventListener("input",()=>{state.page=1;selected=null;render()});[type,order].forEach(n=>n.addEventListener("change",()=>{state.page=1;selected=null;render()}));sizes.addEventListener("change",()=>{state.size=Number(sizes.value);state.page=1;render()});render();
 }
 function treeWidget(host,d){
- let path=[],state={page:1,size:10};const bar=el("div","toolbar"),body=el("div","catalogue"),foot=el("div","pager");host.append(bar,body,foot);
+ const state=saved(d,{page:1,size:10,path:[]}),path=state.path;const bar=el("div","toolbar"),body=el("div","catalogue"),foot=el("div","pager");host.append(bar,body,foot);
  function render(){
   let value=d.value;path.forEach(k=>value=value[k]);bar.replaceChildren(btn("Back",()=>{path.pop();state.page=1;render()}),el("span","hint",["Root",...path].join(" / ")));bar.firstChild.disabled=!path.length;
   const rows=value!==null&&typeof value==="object"?Object.entries(value):[["Value",value]];
@@ -112,38 +121,41 @@ function treeWidget(host,d){
 }
 function heatmap(host,d){
  const methods=select(d.methods.map(m=>[m,m]),d.methods[0]),toolbar=el("div","toolbar"),picker=el("details","picker"),pickerBody=el("div","picker-body"),search=searchBox("Find variables…"),status=el("p","hint"),tableBox=frame();
- const selected=new Set(d.columns.slice(0,window.innerWidth>=1200?7:window.innerWidth>=761?4:2)),minPairs=el("input"),strength=el("input");
- minPairs.type="number";minPairs.min=0;minPairs.value=0;strength.type="number";strength.min=0;strength.max=1;strength.step=.1;strength.value=0;
+ const state=saved(d,{}),selected=new Set(state.selected??d.columns.slice(0,window.innerWidth>=1200?7:window.innerWidth>=761?4:2)),minPairs=el("input"),strength=el("input");
+ minPairs.type="number";minPairs.min=0;minPairs.value=state.minPairs??0;strength.type="number";strength.min=0;strength.max=1;strength.step=.1;strength.value=state.strength??0;methods.value=state.method??d.methods[0];search.value=state.search??"";picker.open=state.picker??false;picker.addEventListener("toggle",()=>state.picker=picker.open);
  picker.append(el("summary","","Select variables"),pickerBody);toolbar.append(ctrl("Method",methods),ctrl("Minimum pairs",minPairs),ctrl("Minimum |r|",strength),picker);
  host.append(el("h2","","Focused correlation matrix"),el("p","hint","Choose up to 12 computed variables. Uncomputed or filtered pairs are labelled; complete results remain in the relationship table."),toolbar,status,tableBox);
  const options=el("div");pickerBody.append(ctrl("Search variables",search),btn("Clear selection",()=>{selected.clear();optionsRender();render()}),options);
  const lookup=new Map();d.pairs.forEach(p=>{lookup.set(JSON.stringify([p.method,p.left,p.right]),p);lookup.set(JSON.stringify([p.method,p.right,p.left]),p)});
- function optionsRender(){options.replaceChildren();d.columns.filter(c=>c.toLowerCase().includes(search.value.toLowerCase())).forEach(c=>{const cb=el("input");cb.type="checkbox";cb.checked=selected.has(c);cb.disabled=!cb.checked&&selected.size>=12;cb.addEventListener("change",()=>{cb.checked?selected.add(c):selected.delete(c);optionsRender();render()});const label=el("label");label.append(cb,el("span","",c));options.append(label)})}
- function render(){const names=d.columns.filter(c=>selected.has(c));status.textContent=names.length+" of "+d.columns.length+" computed variables selected (maximum 12).";const table=el("table","heat-grid"),head=el("thead"),row=el("tr"),body=el("tbody");const first=el("th","","Field");first.scope="col";row.append(first);names.forEach(n=>{const h=el("th","",n);h.scope="col";row.append(h)});head.append(row);table.append(head,body);
+ function optionsRender(){state.search=search.value;options.replaceChildren();d.columns.filter(c=>c.toLowerCase().includes(search.value.toLowerCase())).forEach(c=>{const cb=el("input");cb.type="checkbox";cb.checked=selected.has(c);cb.disabled=!cb.checked&&selected.size>=12;cb.addEventListener("change",()=>{cb.checked?selected.add(c):selected.delete(c);optionsRender();render()});const label=el("label");label.append(cb,el("span","",c));options.append(label)})}
+ function render(){Object.assign(state,{selected:[...selected],minPairs:minPairs.value,strength:strength.value,method:methods.value});const names=d.columns.filter(c=>selected.has(c));status.textContent=names.length+" of "+d.columns.length+" computed variables selected (maximum 12).";const table=el("table","heat-grid"),head=el("thead"),row=el("tr"),body=el("tbody");const first=el("th","","Field");first.scope="col";row.append(first);names.forEach(n=>{const h=el("th","",n);h.scope="col";row.append(h)});head.append(row);table.append(head,body);
  names.forEach(a=>{const tr=el("tr"),h=el("th","",a);h.scope="row";tr.append(h);names.forEach(b=>{const p=lookup.get(JSON.stringify([methods.value,a,b])),cell=el("td");if(a===b)cell.textContent="—";else if(!p||p.coefficient===null)cell.textContent="N/A";else if(p.paired_rows<Number(minPairs.value)||Math.abs(p.coefficient)<Number(strength.value))cell.textContent="Filtered";else{const v=p.coefficient;cell.style.background=v>=0?"rgba(31,105,151,"+(Math.abs(v)*.34)+")":"rgba(180,83,9,"+(Math.abs(v)*.34)+")";cell.append(el("strong","",v.toFixed(3)),el("small","",num(p.paired_rows)+" pairs"))}tr.append(cell)});body.append(tr)});tableBox.replaceChildren(table);if(!names.length)tableBox.append(el("p","empty","Select variables to inspect."))}
  search.addEventListener("input",optionsRender);[methods,minPairs,strength].forEach(n=>n.addEventListener("change",render));optionsRender();render()
 }
 function tabs(host,d){
+ const state=saved(d,{active:0});
  const bar=el("div","tabbar"),view=el("div","tabview");host.append(bar,view);
  const buttons=d.tabs.map((t,i)=>btn(t.label,()=>show(i)));buttons.forEach(b=>bar.append(b));
- function show(i){buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));view.innerHTML=d.tabs[i].html;hydrate(view)}show(0);
+ function show(i){state.active=i;buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));view.innerHTML=d.tabs[i].html;hydrate(view)}show(state.active);
 }
 
 function subgroup(host,d){
  const groups=d.data.groups,fields=[...new Set(groups.flatMap(g=>g.fields.map(f=>f.column)))];
  host.append(el("p","hint",d.data.interpretation),el("p","hint",num(d.data.covered_rows)+" of "+num(d.data.sample_rows)+" sampled rows covered; "+num(groups.length)+" reported groups."));
  if(!groups.length||!fields.length){host.append(el("p","empty","No groups meet the support requirements."));return}
- const selected=new Set(groups.slice(0,Math.min(3,groups.length)).map((_,i)=>i)),field=select(fields.map(x=>[x,x]),fields[0]),picker=el("details","picker"),body=el("div","picker-body"),q=searchBox("Search reported groups…"),options=el("div"),foot=el("div","pager"),toolbar=el("div","toolbar"),status=el("p","hint"),comparison=el("div");
- const state={page:1,size:10};
+ const state=saved(d,{page:1,size:10}),selected=new Set(state.selected??groups.slice(0,Math.min(3,groups.length)).map((_,i)=>i)),field=select(fields.map(x=>[x,x]),fields[0]),picker=el("details","picker"),body=el("div","picker-body"),q=searchBox("Search reported groups…"),options=el("div"),foot=el("div","pager"),toolbar=el("div","toolbar"),status=el("p","hint"),comparison=el("div");
+ field.value=state.field??fields[0];q.value=state.query??"";picker.open=state.picker??false;picker.addEventListener("toggle",()=>state.picker=picker.open);
  picker.append(el("summary","","Select groups (up to 5)"),body);body.append(ctrl("Search groups",q),btn("Clear groups",()=>{selected.clear();renderOptions();renderComparison()}),options,foot);
  toolbar.append(ctrl("Measurement",field,"search"),picker);host.append(toolbar,status,comparison);
  function name(g){return g.value??g.group}
  function renderOptions(){
+  state.query=q.value;
   const items=groups.map((g,i)=>({g,i})).filter(({g})=>String(name(g)).toLowerCase().includes(q.value.toLowerCase()));
   const start=pager(foot,items.length,state,renderOptions);options.replaceChildren();
   items.slice(start,start+state.size).forEach(({g,i})=>{const cb=el("input");cb.type="checkbox";cb.checked=selected.has(i);cb.disabled=!cb.checked&&selected.size>=5;cb.addEventListener("change",()=>{cb.checked?selected.add(i):selected.delete(i);renderOptions();renderComparison()});const label=el("label");label.append(cb,el("span","",name(g)+" · "+num(g.rows)+" rows"));options.append(label)});
  }
  function renderComparison(){
+  state.selected=[...selected];state.field=field.value;
   const rows=[...selected].map(i=>{const g=groups[i],f=g.fields.find(f=>f.column===field.value)||{};return [String(name(g)),String(g.rows),f.missing_fraction==null?"N/A":(f.missing_fraction*100).toFixed(1)+"%",String(f.finite_rows??"N/A"),String(f.q1??"N/A"),String(f.median??"N/A"),String(f.q3??"N/A")]});
   status.textContent=selected.size+" of "+groups.length+" reported groups selected.";
   comparison.replaceChildren();tableWidget(comparison,{kind:"table",columns:["Group","Rows","Missing share","Finite rows","Q1","Median","Q3"],rows});
@@ -151,7 +163,7 @@ function subgroup(host,d){
  q.addEventListener("input",()=>{state.page=1;renderOptions()});field.addEventListener("change",renderComparison);renderOptions();renderComparison();
 }
 
-function hydrate(host){host.querySelectorAll("[data-widget]").forEach(n=>{if(n.dataset.ready)return;n.dataset.ready="1";const d=data.widgets[Number(n.dataset.widget)];if(d.kind==="table")tableWidget(n,d);else if(d.kind==="catalogue"||d.kind==="list")catalogue(n,d);else if(d.kind==="tree")treeWidget(n,d);else if(d.kind==="heatmap")heatmap(n,d);else if(d.kind==="tabs")tabs(n,d);else if(d.kind==="subgroup")subgroup(n,d);else if(d.kind==="pairs"){const pairs=data.widgets[d.source_widget].pairs;tableWidget(n,{kind:"table",columns:["First","Second","Method","Coefficient","Paired rows"],rows:pairs.map(p=>[p.left,p.right,p.method,p.coefficient===null?"N/A":String(p.coefficient),String(p.paired_rows)]),correlation_filters:true})}})}
+function hydrate(host){host.querySelectorAll("[data-widget]").forEach(n=>{if(n.dataset.ready)return;n.dataset.ready="1";const d=data.widgets[Number(n.dataset.widget)];if(d.kind==="table")tableWidget(n,d);else if(d.kind==="catalogue"||d.kind==="list")catalogue(n,d);else if(d.kind==="tree")treeWidget(n,d);else if(d.kind==="heatmap")heatmap(n,d);else if(d.kind==="tabs")tabs(n,d);else if(d.kind==="subgroup")subgroup(n,d);else if(d.kind==="pairs"){const pairs=data.widgets[d.source_widget].pairs;const state=saved(d,{});if(!state.table)state.table={kind:"table",columns:["First","Second","Method","Coefficient","Paired rows"],rows:pairs.map(p=>[p.left,p.right,p.method,p.coefficient===null?"N/A":String(p.coefficient),String(p.paired_rows)]),correlation_filters:true};tableWidget(n,state.table)}})}
 const top=el("header","topbar"),brand=el("div","brand",data.title),actions=el("div","actions"),shell=el("div","shell"),side=el("aside","sidebar"),nav=el("nav"),pane=el("main","pane"),mobile=el("div","mobile-nav");
 nav.setAttribute("aria-label","Workspace sections");side.append(el("p","navtitle","WORKSPACE"),nav);
 const all=[{id:"overview",label:"Overview"},...data.panels],mobileSelect=select(all.map(p=>[p.id,p.label]),"overview");mobile.append(ctrl("Section",mobileSelect));

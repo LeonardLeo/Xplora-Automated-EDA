@@ -64,6 +64,10 @@ def main():
             page.screenshot(path=str(out/f"distribution-{width}.png"))
             page.get_by_role("button",name="← Back to results",exact=True).click()
             assert page.locator(".catalogue > button").count()==1
+            nav("Overview")
+            nav("Column profiles")
+            assert page.get_by_role("searchbox").input_value()=="measurement_199"
+            assert page.locator(".catalogue > button").count()==1
             nav("Numeric relationships")
             assert page.locator(".heat-grid tbody tr").count()==(7 if width>=1200 else 4 if width>=761 else 2)
             page.screenshot(path=str(out/f"relationships-{width}.png"))
@@ -81,6 +85,10 @@ def main():
             csv_path=event.value.path()
             with open(csv_path,encoding="utf-8",newline="") as stream:exported=list(csv.reader(stream))
             assert len(exported)>10 and all("measurement_199" in r[:2] for r in exported[1:])
+            nav("Overview")
+            nav("Numeric relationships")
+            assert page.get_by_role("searchbox").input_value()=="measurement_199"
+            assert page.get_by_role("button",name="Pair results",exact=True).get_attribute("aria-pressed")=="true"
             page.get_by_role("searchbox").fill("")
             if os.environ.get("XPLORA_AXE_JS"):
                 page.evaluate(Path(os.environ["XPLORA_AXE_JS"]).read_text(encoding="utf-8"))

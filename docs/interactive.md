@@ -14,3 +14,5 @@ Use report.to_interactive_html("workspace.html") for a self-contained offline wo
 - Reports are local and contain aggregate information; review before sharing. The engine consumes only internally generated escaped HTML. No external assets or network requests are needed.
 
 The browser stress workflow creates synthetic datasets with 5, 202 and 1000 columns, computes 19,900 numeric pairs, and tests a 500-group presentation-only fixture. The latter does not increase the analysis engine's existing group cap. Screenshots are taken at 1440, 768, 390 and 320 CSS pixels. Accessibility scans are automated checks, not a full manual accessibility certification.
+
+Navigation retains table searches, sorting, column visibility, page sizes, current pages, profile selections, diagnostic tabs, matrix variables and group selections in report-local memory. No browser storage is used; reopening or refreshing a report starts a fresh session.
