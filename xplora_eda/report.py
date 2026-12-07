@@ -24,13 +24,14 @@ def share(value):
     return "N/A" if value is None else f"{value:.1%}"
 
 
-def _bars(values):
+def _bars(values, *, abbreviate=False):
     if not values:
         return '<p class="muted">No observations to display.</p>'
     rows = []
     for label, fraction, displayed in values:
         width = 0 if fraction is None else max(0, min(100, fraction * 100))
-        rows.append(f'<div class="bar-row"><span>{text(label)}</span>'
+        visible = label if not abbreviate or len(str(label)) <= 55 else str(label)[:38]+"…"+str(label)[-12:]
+        rows.append(f'<div class="bar-row"><span title="{text(label)}" aria-label="{text(label)}">{text(visible)}</span>'
                     f'<div class="track"><div class="bar" style="width:{width:.3f}%"></div></div>'
                     f'<strong>{text(displayed)}</strong></div>')
     return "".join(rows)
@@ -119,7 +120,9 @@ def _heatmaps(summary):
 
 def render_html(s):
     missing = sorted(s["fields"].items(), key=lambda item: item[1]["missing"], reverse=True)[:20]
-    missing_bars = _bars([(name, info["missing_fraction"], share(info["missing_fraction"])) for name, info in missing])
+    missing_bars = _bars([(name, info["missing_fraction"], share(info["missing_fraction"])) for name, info in missing], abbreviate=True)
+    if any(len(name)>55 for name,_ in missing):
+        missing_bars += '<p class="muted">Long field names are abbreviated here; full names appear in Column profiles.</p>'
     warnings = "".join(f"<li>{text(w)}</li>" for w in s["warnings"])
     findings = "".join(f'<div class="finding"><strong>{text(f["column"])}</strong> '
                        f'<span class="tag">{text(f["code"].replace("_"," "))}</span>'
@@ -238,7 +241,7 @@ h1{{font-size:clamp(26px,4vw,38px);letter-spacing:-.035em;margin:8px 0}}h2{{font
 .bar-row{{display:grid;grid-template-columns:minmax(110px,1.3fr) 3fr minmax(64px,.7fr);gap:12px;align-items:center;margin:10px 0;overflow-wrap:anywhere}}
 .bar-row strong{{text-align:right;font-variant-numeric:tabular-nums}}.track{{height:13px;background:#e5edf3;border-radius:4px;overflow:hidden}}
 .bar{{height:100%;background:var(--accent);border-radius:4px}}.scroll{{overflow:auto;max-width:100%;min-width:0}}table{{border-collapse:collapse;width:100%;font-size:14px}}
-td,th{{border-bottom:1px solid var(--line);text-align:left;padding:10px 12px;vertical-align:top;overflow-wrap:anywhere}}thead{{background:#edf3f7}}
+td,th{{border-bottom:1px solid var(--line);text-align:left;padding:10px 12px;vertical-align:top;overflow-wrap:anywhere}}thead{{background:#edf3f7}}th{{white-space:nowrap}}td{{min-width:80px}}
 details{{border:1px solid var(--line);border-radius:8px;margin:9px 0;overflow:hidden}}summary{{cursor:pointer;padding:13px 16px;font-weight:600;overflow-wrap:anywhere}}
 summary .muted{{display:inline-block;font-weight:400;margin-left:12px;font-size:13px}}.detail{{padding:0 16px 16px;min-width:0;overflow-wrap:anywhere}}
 .tag{{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:2px 8px;margin:2px 5px 2px 0;font-size:12px;color:var(--muted)}}

@@ -32,6 +32,7 @@ jobs:
           python -m pip install 'scikit-learn>=1.5,<1.9'
           python benchmarks/real_data.py
           python benchmarks/reference_checks.py
+          python examples/quickstart.py
       - name: Browser report checks
         if: matrix.python == '3.11'
         run: |

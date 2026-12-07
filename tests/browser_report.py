@@ -58,6 +58,9 @@ def run():
             if width==390:
                 assert page.locator(".scroll:not(.heat-scroll)").evaluate_all("(nodes) => nodes.some(n => n.scrollWidth > n.clientWidth)")
                 assert page.locator(".bar-row > span").first.evaluate("(n) => n.getBoundingClientRect().width > 200")
+                assert page.locator(".bar-row > span").first.get_attribute("title")==name
+                assert len(page.locator(".bar-row > span").first.inner_text())<=55
+                assert page.locator("#quality th").first.evaluate("(n) => getComputedStyle(n).whiteSpace === 'nowrap'")
             # Audit the real rendered document, including expanded sections.
             page.locator("details").evaluate_all("(nodes) => nodes.forEach(n => n.open = true)")
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Expanded report overflow"
