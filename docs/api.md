@@ -103,3 +103,5 @@ The optional investigation prioritises missing fields by missing count in the re
 ### Distribution shape and uncertainty
 
 `shape_columns=()` selects up to 10 numeric fields; `shape_max_points=2000` bounds finite KDE samples (30–5000). Three Scott bandwidth multipliers and a 256-point grid produce descriptive peak counts; low variation suppresses the diagnostic. `uncertainty_columns=()` selects up to 30 fields for Wilson intervals on full-input missingness fractions; `uncertainty_confidence=.95` is configurable from .5 to .999. Intervals require independent Bernoulli sampling and are not adjusted for clustering or multiplicity.
+
+`identifier_columns=()` selects up to 30 eligible fields for full-input identifier and target-copy screening; `identifier_min_rows=20` bounds minimum support. No values or raw identifiers are exported.

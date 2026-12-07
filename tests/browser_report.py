@@ -18,7 +18,7 @@ def run():
     path = output / "responsive-report.html"
     analyse(frame, target="target", task="classification", missing_investigation=True,
             missing_min_group_rows=3, mixed_columns=(name,'category','target'),
-            subgroup_column='category',subgroup_fields=(name,'target'),subgroup_min_rows=3, shape_columns=(name,), uncertainty_columns=(name,)).to_html(path)
+            subgroup_column='category',subgroup_fields=(name,'target'),subgroup_min_rows=3, shape_columns=(name,), uncertainty_columns=(name,), identifier_columns=(name,'category')).to_html(path)
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         for width, height in ((1440, 900), (390, 844)):
@@ -52,6 +52,7 @@ def run():
             assert page.get_by_role("heading", name="Subgroup exploration").is_visible()
             assert page.get_by_role("heading", name="Distribution shape investigation").is_visible()
             assert page.get_by_role("heading", name="Missingness uncertainty").is_visible()
+            assert page.get_by_role("heading", name="Identifier and target-copy screening").is_visible()
             # Audit the real rendered document, including expanded sections.
             page.locator("details").evaluate_all("(nodes) => nodes.forEach(n => n.open = true)")
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Expanded report overflow"

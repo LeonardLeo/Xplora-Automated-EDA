@@ -148,6 +148,13 @@ def render_html(s):
     for key, heading in (("temporal", "Time-series diagnostics"), ("multivariate_screening", "Multivariate screening"), ("covariance_screening", "Covariance-aware screening")):
         if s.get(key) is not None:
             extra += f'<section><h2>{heading}</h2><pre>{text(json.dumps(s[key], indent=2, ensure_ascii=False))}</pre></section>'
+    identifiers=s.get("identifier_screening")
+    if identifiers is not None:
+        extra += '<section><h2>Identifier and target-copy screening</h2><p class="muted">'+text(identifiers["interpretation"])+'</p>'+_table(
+            ["Field","Observed","Distinct share","Identifier signals","Target-copy share","Pair coverage"],
+            [(r["column"],number(r["observed_rows"]),share(r["distinct_fraction"]),", ".join(r["identifier_signals"]) or "None",
+              share(r["target_copy"]["equal_fraction"]) if r["target_copy"] else "N/A",
+              share(r["target_copy"]["coverage"]) if r["target_copy"] else "N/A") for r in identifiers["fields"]])+'</section>'
     shapes=s.get("distribution_shape")
     if shapes is not None:
         extra += '<section><h2>Distribution shape investigation</h2><p class="muted">Exploratory KDE peak counts across three bandwidths; not a formal multimodality test.</p>'+_table(
