@@ -20,3 +20,5 @@ Navigation retains table searches, sorting, column visibility, page sizes, curre
 The overview includes missingness hotspots and field composition derived from the report. These summaries describe observed data, not acceptance decisions.
 
 Correlation widgets reference the original complete-report payload instead of duplicating its pair records. The full static fallback remains embedded, so large exports still require memory proportional to the computed report.
+
+The matrix supports optional deterministic average-linkage ordering using 1 − |r| for the selected variables (at most 12). If any selected pair lacks a finite coefficient or minimum support, original order is retained with an explanation. This changes only presentation, not calculated coefficients; it is not a test of latent clusters. Subgroup selection also displays a directly labelled missingness bar comparison for the chosen measurement.

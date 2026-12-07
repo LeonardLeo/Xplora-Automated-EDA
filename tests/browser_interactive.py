@@ -73,6 +73,15 @@ def main():
             nav("Numeric relationships")
             assert page.locator(".heat-grid tbody tr").count()==(7 if width>=1200 else 4 if width>=761 else 2)
             page.screenshot(path=str(out/f"relationships-{width}.png"))
+            page.get_by_label("Variable order").select_option("cluster")
+            assert page.get_by_text("Average-linkage order",exact=False).is_visible()
+            page.screenshot(path=str(out/f"clustered-{width}.png"))
+            page.get_by_label("Minimum pairs",exact=True).fill("1000")
+            page.get_by_label("Minimum pairs",exact=True).press("Tab")
+            assert page.get_by_text("Clustering unavailable",exact=False).is_visible()
+            page.get_by_label("Minimum pairs",exact=True).fill("0")
+            page.get_by_label("Minimum pairs",exact=True).press("Tab")
+            page.get_by_label("Variable order").select_option("original")
             page.get_by_role("button",name="Pair results",exact=True).click()
             if width>=1200:
                 assert page.locator(".toolbar .control").first.evaluate("(n) => n.parentElement.classList.contains('toolbar')")
@@ -114,6 +123,7 @@ def main():
         page.get_by_label("Search groups").fill("Group 499")
         page.get_by_label("Group 499 · 50 rows").check()
         assert "Group 499" in page.locator(".table-frame").inner_text()
+        assert page.locator(".group-chart").get_by_text("49.9%",exact=True).is_visible()
         page.screenshot(path=str(out/"groups-500.png"))
         with page.expect_download() as event:page.get_by_role("button",name="Export JSON",exact=True).click()
         assert json.loads(Path(event.value.path()).read_text(encoding="utf-8"))["exact_integer"]==2**63+1

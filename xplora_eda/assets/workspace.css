@@ -143,3 +143,6 @@
 #workspace .insight-track{height:7px;background:#e5edf3;border-radius:6px;overflow:hidden;margin-top:5px}
 #workspace .insight-bar{height:100%;background:#28788b;border-radius:6px}
 #workspace .insight-card>button{margin-top:8px;font-size:12px;color:#124c60}
+
+#workspace .group-chart{background:#f6f9fb;border:1px solid var(--line);border-radius:9px;padding:12px 16px;margin:0 0 16px}
+#workspace .group-chart h3{margin:0 0 10px}

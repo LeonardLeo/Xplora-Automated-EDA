@@ -121,18 +121,42 @@ function treeWidget(host,d){
   rows.slice(start,start+state.size).forEach(([key,v])=>{if(v!==null&&typeof v==="object")body.append(btn(key+" · "+(Array.isArray(v)?v.length+" items":Object.keys(v).length+" entries")+" ›",()=>{path.push(key);state.page=1;render()}));else{const p=el("p");p.append(el("strong","",key+": "),el("span","",String(v)));body.append(p)}});
  }render()
 }
+// Deterministic average linkage on 1-|r|, for display only. Missing or
+// insufficiently supported coefficients disable ordering, not impute distances.
+function clusteredOrder(names,lookup,method,minSupport){
+ if(names.length<2)return {names,reason:"Select at least two variables."};
+ const distances=new Map();
+ for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){
+  const p=lookup.get(JSON.stringify([method,names[i],names[j]]));
+  if(!p||!Number.isFinite(p.coefficient)||p.paired_rows<minSupport)
+   return {names,reason:"Clustering unavailable: at least one selected pair is undefined or below minimum support."};
+  const distance=1-Math.min(1,Math.abs(p.coefficient));
+  distances.set(JSON.stringify([names[i],names[j]]),distance);
+  distances.set(JSON.stringify([names[j],names[i]]),distance);
+ }
+ let clusters=names.map(n=>[n]);
+ function distance(a,b){let sum=0;for(const x of a)for(const y of b)sum+=distances.get(JSON.stringify([x,y]));return sum/(a.length*b.length)}
+ while(clusters.length>1){
+  let best=Infinity,ai=0,bi=1;
+  for(let i=0;i<clusters.length;i++)for(let j=i+1;j<clusters.length;j++){const v=distance(clusters[i],clusters[j]);if(v<best){best=v;ai=i;bi=j}}
+  const merged=clusters[ai].concat(clusters[bi]);clusters=clusters.filter((_,i)=>i!==ai&&i!==bi);clusters.splice(ai,0,merged);
+ }
+ return {names:clusters[0],reason:"Average-linkage order using 1 − |r|. Sign remains visible in the cells; this is a descriptive ordering, not evidence of latent clusters."};
+}
+
 function heatmap(host,d){
  const methods=select(d.methods.map(m=>[m,m]),d.methods[0]),toolbar=el("div","toolbar"),picker=el("details","picker"),pickerBody=el("div","picker-body"),search=searchBox("Find variables…"),status=el("p","hint"),tableBox=frame();
  const state=saved(d,{}),selected=new Set(state.selected??d.columns.slice(0,window.innerWidth>=1200?7:window.innerWidth>=761?4:2)),minPairs=el("input"),strength=el("input");
  minPairs.type="number";minPairs.min=0;minPairs.value=state.minPairs??0;strength.type="number";strength.min=0;strength.max=1;strength.step=.1;strength.value=state.strength??0;methods.value=state.method??d.methods[0];search.value=state.search??"";picker.open=state.picker??false;picker.addEventListener("toggle",()=>state.picker=picker.open);
- picker.append(el("summary","","Select variables"),pickerBody);toolbar.append(ctrl("Method",methods),ctrl("Minimum pairs",minPairs),ctrl("Minimum |r|",strength),picker);
- host.append(el("h2","","Focused correlation matrix"),el("p","hint","Choose up to 12 computed variables. Uncomputed or filtered pairs are labelled; complete results remain in the relationship table."),toolbar,status,tableBox);
+ const ordering=select([["original","Original order"],["cluster","Cluster by |r|"]],state.ordering??"original"),orderNote=el("p","hint");
+ picker.append(el("summary","","Select variables"),pickerBody);toolbar.append(ctrl("Method",methods),ctrl("Minimum pairs",minPairs),ctrl("Minimum |r|",strength),ctrl("Variable order",ordering),picker);
+ host.append(el("h2","","Focused correlation matrix"),el("p","hint","Choose up to 12 computed variables. Uncomputed or filtered pairs are labelled; complete results remain in the relationship table."),toolbar,status,orderNote,tableBox);
  const options=el("div");pickerBody.append(ctrl("Search variables",search),btn("Clear selection",()=>{selected.clear();optionsRender();render()}),options);
  const lookup=new Map();reportPairs(d).forEach(p=>{lookup.set(JSON.stringify([p.method,p.left,p.right]),p);lookup.set(JSON.stringify([p.method,p.right,p.left]),p)});
  function optionsRender(){state.search=search.value;options.replaceChildren();d.columns.filter(c=>c.toLowerCase().includes(search.value.toLowerCase())).forEach(c=>{const cb=el("input");cb.type="checkbox";cb.checked=selected.has(c);cb.disabled=!cb.checked&&selected.size>=12;cb.addEventListener("change",()=>{cb.checked?selected.add(c):selected.delete(c);optionsRender();render()});const label=el("label");label.append(cb,el("span","",c));options.append(label)})}
- function render(){Object.assign(state,{selected:[...selected],minPairs:minPairs.value,strength:strength.value,method:methods.value});const names=d.columns.filter(c=>selected.has(c));status.textContent=names.length+" of "+d.columns.length+" computed variables selected (maximum 12).";const table=el("table","heat-grid"),head=el("thead"),row=el("tr"),body=el("tbody");const first=el("th","","Field");first.scope="col";row.append(first);names.forEach(n=>{const h=el("th","",n);h.scope="col";row.append(h)});head.append(row);table.append(head,body);
+ function render(){Object.assign(state,{selected:[...selected],minPairs:minPairs.value,strength:strength.value,method:methods.value,ordering:ordering.value});let names=d.columns.filter(c=>selected.has(c));if(ordering.value==="cluster"){const result=clusteredOrder(names,lookup,methods.value,Number(minPairs.value));names=result.names;orderNote.textContent=result.reason}else orderNote.textContent="Variables follow the report order.";status.textContent=names.length+" of "+d.columns.length+" computed variables selected (maximum 12).";const table=el("table","heat-grid"),head=el("thead"),row=el("tr"),body=el("tbody");const first=el("th","","Field");first.scope="col";row.append(first);names.forEach(n=>{const h=el("th","",n);h.scope="col";row.append(h)});head.append(row);table.append(head,body);
  names.forEach(a=>{const tr=el("tr"),h=el("th","",a);h.scope="row";tr.append(h);names.forEach(b=>{const p=lookup.get(JSON.stringify([methods.value,a,b])),cell=el("td");if(a===b)cell.textContent="—";else if(!p||p.coefficient===null)cell.textContent="N/A";else if(p.paired_rows<Number(minPairs.value)||Math.abs(p.coefficient)<Number(strength.value))cell.textContent="Filtered";else{const v=p.coefficient;cell.style.background=v>=0?"rgba(31,105,151,"+(Math.abs(v)*.34)+")":"rgba(180,83,9,"+(Math.abs(v)*.34)+")";cell.append(el("strong","",v.toFixed(3)),el("small","",num(p.paired_rows)+" pairs"))}tr.append(cell)});body.append(tr)});tableBox.replaceChildren(table);if(!names.length)tableBox.append(el("p","empty","Select variables to inspect."))}
- search.addEventListener("input",optionsRender);[methods,minPairs,strength].forEach(n=>n.addEventListener("change",render));optionsRender();render()
+ search.addEventListener("input",optionsRender);[methods,minPairs,strength,ordering].forEach(n=>n.addEventListener("change",render));optionsRender();render()
 }
 function tabs(host,d){
  const state=saved(d,{active:0});
@@ -160,7 +184,9 @@ function subgroup(host,d){
   state.selected=[...selected];state.field=field.value;
   const rows=[...selected].map(i=>{const g=groups[i],f=g.fields.find(f=>f.column===field.value)||{};return [String(name(g)),String(g.rows),f.missing_fraction==null?"N/A":(f.missing_fraction*100).toFixed(1)+"%",String(f.finite_rows??"N/A"),String(f.q1??"N/A"),String(f.median??"N/A"),String(f.q3??"N/A")]});
   status.textContent=selected.size+" of "+groups.length+" reported groups selected.";
-  comparison.replaceChildren();tableWidget(comparison,{kind:"table",columns:["Group","Rows","Missing share","Finite rows","Q1","Median","Q3"],rows});
+  comparison.replaceChildren();const chart=el("div","group-chart");chart.append(el("h3","","Missingness comparison"));const chartRows=el("div");
+ for(const i of selected){const g=groups[i],f=g.fields.find(f=>f.column===field.value);const line=el("div","insight-line"),label=el("div","insight-label");label.append(el("span","",name(g)),el("strong","",f?.missing_fraction==null?"Not assessed":(f.missing_fraction*100).toFixed(1)+"%"));line.append(label);if(f?.missing_fraction!=null){const track=el("div","insight-track"),bar=el("div","insight-bar");bar.style.width=(Math.max(0,Math.min(1,f.missing_fraction))*100)+"%";track.append(bar);line.append(track)}chartRows.append(line)}
+ chart.append(chartRows);if(selected.size)comparison.append(chart);const results=el("div");comparison.append(results);tableWidget(results,{kind:"table",columns:["Group","Rows","Missing share","Finite rows","Q1","Median","Q3"],rows});
  }
  q.addEventListener("input",()=>{state.page=1;renderOptions()});field.addEventListener("change",renderComparison);renderOptions();renderComparison();
 }
