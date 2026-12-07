@@ -156,3 +156,5 @@ Use `analyse(data, missing_investigation=True)` to examine missingness indicator
 Optional `shape_columns` (up to 10 numeric fields) explores distribution shape using bounded KDE peak counts at three bandwidths and Bowley skew. `uncertainty_columns` (up to 30 fields) returns Wilson intervals for missing proportions under independent sampling assumptions. Neither is a formal test of population mixtures or missingness mechanisms.
 
 `identifier_columns` selects up to 30 fields for observed uniqueness, identifier-name and leading-zero signals and optional target-copy checks. Pair coverage is reported; Boolean and numeric values are not treated as identical. These are investigation candidates, not proof of leakage or automatic feature deletion.
+
+Stratified numeric relationships compare pooled and within-group Spearman coefficients, with finite-pair coverage, bounded groups and explicit direction-reversal screening. This is descriptive, not a causal adjustment or significance test.

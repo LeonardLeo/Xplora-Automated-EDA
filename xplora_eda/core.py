@@ -18,6 +18,7 @@ from .missing_investigation import investigate_missingness
 from .exploration import mixed_relationships, subgroup_profile
 from .distribution_shape import shape_report, missing_uncertainty
 from .identifiers import screen_identifiers
+from .stratified import stratified_relationship
 
 
 def _number(value):
@@ -184,7 +185,8 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
             missing_min_group_rows=20, missing_max_fields=10, missing_max_candidates=20,
             mixed_columns=(), subgroup_column=None, subgroup_fields=(),
             subgroup_min_rows=20, subgroup_max_groups=20,
-            shape_columns=(), shape_max_points=2000, uncertainty_columns=(), uncertainty_confidence=.95, identifier_columns=(), identifier_min_rows=20):
+            shape_columns=(), shape_max_points=2000, uncertainty_columns=(), uncertainty_confidence=.95, identifier_columns=(), identifier_min_rows=20, stratified_pairs=(), stratified_group=None,
+            stratified_min_pairs=20, stratified_max_groups=20):
     """Profile a DataFrame or CSV without changing it.
 
     Value labels are omitted by default. Aggregate statistics can still disclose
@@ -364,8 +366,22 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
     if any(c not in eligible for c in identifier_columns):
         raise ValueError("Identifier screening requires eligible numeric or categorical fields")
     identifiers=screen_identifiers(frame,identifier_columns,target=target,min_rows=identifier_min_rows) if identifier_columns else None
+    if isinstance(stratified_pairs,str):
+        raise TypeError("Supply a sequence of numeric field pairs")
+    stratified_pairs=tuple(stratified_pairs)
+    if len(stratified_pairs)>10 or bool(stratified_pairs)!=(stratified_group is not None):
+        raise ValueError("Specify up to 10 pairs and a grouping field together")
+    pairs=[]
+    for pair in stratified_pairs:
+        if not isinstance(pair,(tuple,list)) or len(pair)!=2 or any(c not in numeric_fields for c in pair):
+            raise ValueError("Stratified pairs must select two numeric fields")
+        pairs.append(list(pair))
+    if stratified_group is not None and stratified_group not in eligible:
+        raise ValueError("Select an eligible grouping field")
+    stratified=[stratified_relationship(sampled,a,b,stratified_group,min_pairs=stratified_min_pairs,
+                 max_groups=stratified_max_groups,include_values=include_values) for a,b in pairs]
     return Report({
-        "identifier_screening":identifiers,"distribution_shape":shapes,"missing_uncertainty":uncertainty,"mixed_relationships":mixed,"subgroups":subgroups,"missing_investigation": investigation, "pca": pca, "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
+        "stratified_relationships":stratified,"identifier_screening":identifiers,"distribution_shape":shapes,"missing_uncertainty":uncertainty,"mixed_relationships":mixed,"subgroups":subgroups,"missing_investigation": investigation, "pca": pca, "covariance_screening": covariance, "temporal": temporal, "multivariate_screening": anomalies,
         "rows": n, "columns": len(frame.columns), "duplicate_rows": duplicate_rows,
         "missing_cells": int(frame.isna().sum().sum()), "fields": fields,
         "correlation_columns": selected, "correlations": relationships,
@@ -390,5 +406,6 @@ def analyse(data, *, target=None, separator=",", top=5, include_values=False,
                      "subgroup_min_rows":subgroup_min_rows,"subgroup_max_groups":subgroup_max_groups,
                      "shape_columns":list(shape_columns),"shape_max_points":shape_max_points,
                      "uncertainty_columns":list(uncertainty_columns),"uncertainty_confidence":uncertainty_confidence,"identifier_columns":list(identifier_columns),
-                     "identifier_min_rows":identifier_min_rows},
+                     "identifier_min_rows":identifier_min_rows,"stratified_pairs":pairs,"stratified_group":stratified_group,
+                     "stratified_min_pairs":stratified_min_pairs,"stratified_max_groups":stratified_max_groups},
     })

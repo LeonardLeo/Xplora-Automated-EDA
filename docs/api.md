@@ -105,3 +105,5 @@ The optional investigation prioritises missing fields by missing count in the re
 `shape_columns=()` selects up to 10 numeric fields; `shape_max_points=2000` bounds finite KDE samples (30–5000). Three Scott bandwidth multipliers and a 256-point grid produce descriptive peak counts; low variation suppresses the diagnostic. `uncertainty_columns=()` selects up to 30 fields for Wilson intervals on full-input missingness fractions; `uncertainty_confidence=.95` is configurable from .5 to .999. Intervals require independent Bernoulli sampling and are not adjusted for clustering or multiplicity.
 
 `identifier_columns=()` selects up to 30 eligible fields for full-input identifier and target-copy screening; `identifier_min_rows=20` bounds minimum support. No values or raw identifiers are exported.
+
+`stratified_pairs=()` selects up to ten numeric field pairs; `stratified_group=None` selects the grouping column, `stratified_min_pairs=20` and `stratified_max_groups=20` control support and coverage. Pooled associations use pairs with known group. Group labels are hidden unless requested. A reversal is a screening observation, not proof of confounding.

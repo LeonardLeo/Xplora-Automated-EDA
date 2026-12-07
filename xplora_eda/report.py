@@ -148,6 +148,16 @@ def render_html(s):
     for key, heading in (("temporal", "Time-series diagnostics"), ("multivariate_screening", "Multivariate screening"), ("covariance_screening", "Covariance-aware screening")):
         if s.get(key) is not None:
             extra += f'<section><h2>{heading}</h2><pre>{text(json.dumps(s[key], indent=2, ensure_ascii=False))}</pre></section>'
+    stratified=s.get("stratified_relationships",[])
+    if stratified:
+        blocks=[]
+        for r in stratified:
+            rows=[("Pooled",number(r["pooled"]["paired_rows"]),number(r["pooled"]["spearman"]),r["pooled"]["status"])]
+            rows += [(g.get("value",g["group"]),number(g["paired_rows"]),number(g["spearman"]),g["status"]) for g in r["groups"]]
+            blocks.append(f'<details><summary>{text(r["left"])} and {text(r["right"])} by {text(r["group_column"])}</summary><div class="detail">'+
+                          _table(["Scope","Paired rows","Spearman","Status"],rows)+
+                          f'<p>{r["covered_rows"]:,} rows in reported groups; {r["opposite_direction_groups"]} opposite-direction groups.</p><p class="muted">'+text(r["interpretation"])+'</p></div></details>')
+        extra += '<section><h2>Stratified relationships</h2>'+"".join(blocks)+'</section>'
     identifiers=s.get("identifier_screening")
     if identifiers is not None:
         extra += '<section><h2>Identifier and target-copy screening</h2><p class="muted">'+text(identifiers["interpretation"])+'</p>'+_table(

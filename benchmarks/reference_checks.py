@@ -18,7 +18,12 @@ def main():
         pair=data[[item["left"],item["right"]]].dropna()
         expected=(pearsonr if item["method"]=="pearson" else spearmanr)(pair.iloc[:,0],pair.iloc[:,1]).statistic
         np.testing.assert_allclose(item["coefficient"],expected,atol=1e-10)
-    print("Reference checks passed: wine PCA variance and all reported numeric correlations")
+    group_report=analyse(data,stratified_pairs=(("alcohol","color_intensity"),),stratified_group="target",include_values=True).to_dict()["stratified_relationships"][0]
+    for group in group_report["groups"]:
+        part=data[data.target==int(group["value"])]
+        np.testing.assert_allclose(group["spearman"],spearmanr(part.alcohol,part.color_intensity).statistic,atol=1e-10)
+    print("Reference checks passed: wine PCA variance, numeric correlations and stratified Spearman")
+    print("Wine stratified relationship:",group_report)
 
 if __name__=="__main__":
     main()
