@@ -68,6 +68,9 @@ def main():
             assert page.locator(".heat-grid tbody tr").count()==(7 if width>=1200 else 4 if width>=761 else 2)
             page.screenshot(path=str(out/f"relationships-{width}.png"))
             page.get_by_role("button",name="Pair results",exact=True).click()
+            if width>=1200:
+                assert page.locator(".toolbar .control").first.evaluate("(n) => n.parentElement.classList.contains('toolbar')")
+                assert page.locator(".toolbar").first.evaluate("(n) => n.getBoundingClientRect().height < 160")
             assert page.locator(".result-card" if width<=760 else "tbody tr").count()==(5 if width<=760 else 10)
             assert "19,900" in page.locator(".pager .range").inner_text()
             page.screenshot(path=str(out/f"pairs-{width}.png"))

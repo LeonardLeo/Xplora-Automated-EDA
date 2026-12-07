@@ -51,7 +51,7 @@ function tableWidget(host,d){
  if(d.columns.length>2){options.append(picker);const view=btn(cards?"Table view":"Card view",()=>{cards=!cards;view.textContent=cards?"Table view":"Card view";render()});options.append(view)}
  if(d.correlation_filters)options.append(ctrl("Method filter",method),ctrl("Minimum |r|",minStrength),ctrl("Minimum paired rows",minSupport));
  options.append(exportBtn);
- if(compact)toolbar.append(exportBtn);else toolbar.append(advanced);
+ if(compact)toolbar.append(exportBtn);else if(narrow)toolbar.append(advanced);else toolbar.append(...Array.from(options.children));
  const topPager=el("div","quick-pager");host.append(toolbar,topPager,box,foot);
  function render(){
   const query=q.value.trim().toLowerCase();filtered=query?d.rows.filter(r=>r.some(c=>c.toLowerCase().includes(query))):d.rows.slice();

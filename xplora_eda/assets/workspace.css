@@ -130,3 +130,6 @@
 #workspace .quick-pager button{font-size:12px;min-height:30px;padding:5px 8px}
 @media(min-width:761px){#workspace .advanced-controls{display:contents}#workspace .tool-options{display:contents}}
 @media(max-width:760px){#workspace .advanced-controls{width:100%;border:1px solid var(--line);border-radius:7px}#workspace .advanced-controls>summary{display:list-item;padding:8px 11px;font-size:13px}#workspace .tool-options{padding:8px 10px}#workspace .quick-pager{flex-wrap:wrap;justify-content:flex-start}}
+
+#workspace .pager input{width:85px;min-width:85px}
+@media(max-width:760px){#workspace .pager input{width:72px;min-width:72px}}
