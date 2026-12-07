@@ -169,7 +169,7 @@ def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None,e
         key=node.attrs.get("id") or "section-"+str(len(panels)+1)
         body=Node("div",children=[c for c in node.children if c is not heading])
         if key=="relationships" and heatmap and heatmap["columns"]:
-            matrix=widget({"kind":"heatmap",**heatmap})
+            matrix=widget({"kind":"heatmap","columns":heatmap["columns"],"methods":heatmap["methods"],"pair_source":"correlations"})
             pairs=widget({"kind":"pairs","source_widget":len(widgets)-1})
             content='<p class="muted">Only computed relationships are available. Change analytical coverage in Python, not in the display.</p>'+widget({"kind":"tabs","tabs":[{"label":"Correlation matrix","html":matrix},{"label":"Pair results","html":pairs}]})
         elif label=="Subgroup exploration" and summary.get("subgroups"):

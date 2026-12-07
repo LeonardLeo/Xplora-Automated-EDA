@@ -18,3 +18,5 @@ The browser stress workflow creates synthetic datasets with 5, 202 and 1000 colu
 Navigation retains table searches, sorting, column visibility, page sizes, current pages, profile selections, diagnostic tabs, matrix variables and group selections in report-local memory. No browser storage is used; reopening or refreshing a report starts a fresh session.
 
 The overview includes missingness hotspots and field composition derived from the report. These summaries describe observed data, not acceptance decisions.
+
+Correlation widgets reference the original complete-report payload instead of duplicating its pair records. The full static fallback remains embedded, so large exports still require memory proportional to the computed report.
