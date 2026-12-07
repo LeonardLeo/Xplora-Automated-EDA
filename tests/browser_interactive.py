@@ -14,7 +14,7 @@ def main():
     frame.loc[:39,"measurement_000"]=np.nan
     frame["site"]=["north"]*50+["south"]*50
     frame["<script>alert(1)</script>"]=np.arange(100)
-    report=analyse(frame,max_correlation_columns=30,methods=("pearson",),missing_investigation=True,
+    report=analyse(frame,max_correlation_columns=200,methods=("pearson",),missing_investigation=True,
                    subgroup_column="site",subgroup_fields=("measurement_000",),pca_components=3)
     path=out/"wide.html";report.to_interactive_html(path)
     small=out/"small.html";analyse(frame.iloc[:,:5]).to_interactive_html(small)
@@ -52,10 +52,17 @@ def main():
             page.locator(".catalogue > button").first.click()
             assert page.locator(".detailview").first.is_visible()
             page.screenshot(path=str(out/f"profile-{width}.png"))
+            page.get_by_role("button",name="Distribution",exact=True).click()
+            page.screenshot(path=str(out/f"distribution-{width}.png"))
+            page.get_by_role("button",name="← Back to results",exact=True).click()
+            assert page.locator(".catalogue > button").count()==1
             nav("Numeric relationships")
-            assert page.locator(".heat-grid tbody tr").count()==12
-            assert page.locator(".widget table:not(.heat-grid) tbody tr").count()==10
+            assert page.locator(".heat-grid tbody tr").count()==(7 if width>=1200 else 4 if width>=761 else 2)
             page.screenshot(path=str(out/f"relationships-{width}.png"))
+            page.get_by_role("button",name="Pair results",exact=True).click()
+            assert page.locator("tbody tr").count()==10
+            assert "19,900" in page.locator(".pager .range").inner_text()
+            page.screenshot(path=str(out/f"pairs-{width}.png"))
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
             assert not errors and not external,(errors,external)
             results.append({"width":width,"load_seconds":elapsed,"live_nodes":page.locator("#workspace *").count()})

@@ -170,7 +170,13 @@ def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None):
         body=Node("div",children=[c for c in node.children if c is not heading])
         content=transform(body)
         if key=="relationships" and heatmap and heatmap["columns"]:
-            content=widget({"kind":"heatmap",**heatmap})+content
+            matrix=widget({"kind":"heatmap",**heatmap})
+            rows=[[p["left"],p["right"],p["method"],
+                   "N/A" if p["coefficient"] is None else format(p["coefficient"],".6g"),
+                   str(p["paired_rows"])] for p in heatmap["pairs"]]
+            pairs=widget({"kind":"table","columns":["First","Second","Method","Coefficient","Paired rows"],
+                          "rows":rows,"correlation_filters":True})
+            content='<p class="muted">Only computed relationships are available. Change analytical coverage in Python, not in the display.</p>'+widget({"kind":"tabs","tabs":[{"label":"Correlation matrix","html":matrix},{"label":"Pair results","html":pairs}]})
         panels.append({"id":key,"label":label,"html":content})
     for child in main.children:
         if not isinstance(child,Node):

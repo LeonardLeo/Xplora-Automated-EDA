@@ -99,3 +99,15 @@
 #workspace .control{max-width:100%}
 #workspace .control input,#workspace .control select{min-width:0}
 @media(max-width:760px){#workspace .item-label{display:block}#workspace .item-meta{display:block;margin-top:2px}#workspace .topbar .actions{margin-left:0}#workspace .topbar .brand{flex:1;min-width:140px;font-size:16px}}
+
+#workspace [hidden]{display:none!important}
+#workspace .tabbar{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px;margin:0 0 14px}
+#workspace .tabbar button[aria-pressed="true"]{background:#176c82;border-color:#176c82;color:white}
+#workspace .detailview{scroll-margin-top:80px}
+#workspace .heat-grid th:not(:first-child){max-width:145px;white-space:normal;overflow-wrap:anywhere}
+#workspace .heat-grid th:first-child{max-width:160px;white-space:normal;overflow-wrap:anywhere}
+#workspace .heat-grid td{max-width:145px}
+#workspace .heat-grid td,#workspace .heat-grid th{padding:8px}
+#workspace .table-frame .heat-grid{width:auto;min-width:100%}
+#workspace .toolbar input[type="number"]{width:100px}
+@media(max-width:760px){#workspace .detailview{padding:12px;border:0;margin:0}#workspace .heat-grid th:first-child{min-width:98px;max-width:120px}#workspace .heat-grid td,#workspace .heat-grid th:not(:first-child){min-width:75px;max-width:105px}#workspace .heat-grid td{font-size:12px}}

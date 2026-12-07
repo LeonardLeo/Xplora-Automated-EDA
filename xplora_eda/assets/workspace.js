@@ -31,10 +31,17 @@ function tableWidget(host,d){
  const picker=el("details","picker"), summary=el("summary","","Columns"), checks=el("div","picker-body");
  picker.append(summary,checks);
  d.columns.forEach((c,i)=>{const cb=el("input");cb.type="checkbox";cb.checked=visible.has(i);cb.disabled=i===0;cb.addEventListener("change",()=>{cb.checked?visible.add(i):visible.delete(i);render()});const l=el("label");l.append(cb,el("span","",c));checks.append(l)});
+ const compact=d.columns.length<=2&&d.rows.length<=25&&!d.correlation_filters;
+ const method=select([["","All methods"],...[...new Set(d.rows.map(r=>r[2]))].filter(Boolean).map(v=>[v,v])],"");
+ const minStrength=el("input"),minSupport=el("input");
+ minStrength.type="number";minStrength.min=0;minStrength.max=1;minStrength.step=.1;minStrength.value=0;
+ minSupport.type="number";minSupport.min=0;minSupport.value=0;
  const exportBtn=btn("Export filtered CSV",()=>{const cols=[...visible].sort((a,b)=>a-b);download("xplora-filtered.csv",[cols.map(i=>csvCell(d.columns[i])).join(","),...filtered.map(r=>cols.map(i=>csvCell(r[i])).join(","))].join("\r\n"),"text/csv;charset=utf-8")});
- toolbar.append(ctrl("Search",q,"search"),ctrl("Rows per page",sizes),picker,exportBtn);host.append(toolbar,box,foot);
+ if(!compact)toolbar.append(ctrl("Search",q,"search"),ctrl("Rows per page",sizes));if(d.columns.length>2)toolbar.append(picker);if(d.correlation_filters)toolbar.append(ctrl("Method filter",method),ctrl("Minimum |r|",minStrength),ctrl("Minimum paired rows",minSupport));toolbar.append(exportBtn);host.append(toolbar,box,foot);
  function render(){
   const query=q.value.trim().toLowerCase();filtered=query?d.rows.filter(r=>r.some(c=>c.toLowerCase().includes(query))):d.rows.slice();
+  if(d.correlation_filters)filtered=filtered.filter(r=>(!method.value||r[2]===method.value)&&(r[3]==="N/A"?Number(minStrength.value)===0:Math.abs(Number(r[3]))>=Number(minStrength.value))&&Number(r[4])>=Number(minSupport.value));
+  foot.hidden=filtered.length<=state.size;
   if(sort>=0)filtered.sort((a,b)=>{const x=comparable(a[sort]),y=comparable(b[sort]);return dir*(x!==null&&y!==null?x-y:a[sort].localeCompare(b[sort],undefined,{numeric:true}))});
   const start=pager(foot,filtered.length,state,render),cols=[...visible].sort((a,b)=>a-b);
   const table=el("table"),head=el("thead"),tr=el("tr"),body=el("tbody");
@@ -43,7 +50,7 @@ function tableWidget(host,d){
   filtered.slice(start,start+state.size).forEach(r=>{const row=el("tr");cols.forEach(i=>{const cell=el("td","",r[i]);cell.title=r[i];row.append(cell)});body.append(row)});
   box.replaceChildren(table);if(!filtered.length)box.append(el("p","empty","No rows match your search."));
  }
- q.addEventListener("input",()=>{state.page=1;render()});sizes.addEventListener("change",()=>{state.size=Number(sizes.value);state.page=1;render()});render();
+ q.addEventListener("input",()=>{state.page=1;render()});sizes.addEventListener("change",()=>{state.size=Number(sizes.value);state.page=1;render()});[method,minStrength,minSupport].forEach(n=>n.addEventListener("change",()=>{state.page=1;render()}));render();
 }
 function catalogue(host,d){
  const state={page:1,size:10},q=searchBox("Find a field or result…"),sizes=select([10,25,50,100].map(n=>[n,n]),10),toolbar=el("div","toolbar"),list=el("div","catalogue"),footer=el("div","pager"),detail=el("div","detailview");
@@ -58,13 +65,21 @@ function catalogue(host,d){
   const start=pager(footer,items.length,state,render);list.replaceChildren();
   items.slice(start,start+state.size).forEach(({v,i})=>{
    if(d.kind==="list"){const n=el("div");n.innerHTML=v.html;list.append(n);hydrate(n);return}
-   const b=btn("",()=>{selected=selected===i?null:i;render();if(selected!==null){detail.querySelector("h3").focus();detail.scrollIntoView({block:"nearest"})}});
+   const b=btn("",()=>{selected=selected===i?null:i;render();if(selected!==null){detail.querySelector("h3").focus({preventScroll:true});detail.scrollIntoView({block:"start"})}});
    const label=el("span","item-label",v.label);if(v.meta)label.append(el("small","item-meta",v.meta));b.append(label);
    b.setAttribute("aria-expanded",String(selected===i));b.append(el("span","hint",selected===i?"Close":"Open ›"));list.append(b);
   });
   if(!items.length)list.append(el("p","empty","No matching results."));
-  if(selected===null||!items.some(x=>x.i===selected)){detail.hidden=true;detail.replaceChildren();selected=null}
-  else{detail.hidden=false;const h=el("h3","",d.items[selected].label);h.tabIndex=-1;const body=el("div");body.innerHTML=d.items[selected].html;detail.replaceChildren(h,btn("Close details",()=>{selected=null;render();list.querySelector("button")?.focus()}),body);hydrate(body)}
+  if(selected===null||!items.some(x=>x.i===selected)){detail.hidden=true;detail.replaceChildren();selected=null;toolbar.hidden=list.hidden=footer.hidden=false}
+  else{toolbar.hidden=list.hidden=footer.hidden=true;detail.hidden=false;const h=el("h3","",d.items[selected].label);h.tabIndex=-1;const body=el("div");body.innerHTML=d.items[selected].html;const back=btn("← Back to results",()=>{selected=null;render();list.querySelector("button")?.focus()});detail.replaceChildren(back,h);
+   if(isFields){const inner=body.querySelector(".detail"),distribution=inner?.querySelector("h4");
+    if(inner&&distribution){const stats=el("div"),dist=el("div"),bar=el("div","tabbar");let seen=false;
+     [...inner.childNodes].forEach(n=>{if(n===distribution)seen=true;(seen?dist:stats).append(n)});
+     const b1=btn("Statistics",()=>switchTab(false)),b2=btn("Distribution",()=>switchTab(true));bar.append(b1,b2);detail.append(bar,stats,dist);
+     function switchTab(showDist){stats.hidden=showDist;dist.hidden=!showDist;b1.setAttribute("aria-pressed",String(!showDist));b2.setAttribute("aria-pressed",String(showDist));hydrate(showDist?dist:stats)}switchTab(false);
+    }else{detail.append(body);hydrate(body)}
+   }else{detail.append(body);hydrate(body)}
+  }
  }
  q.addEventListener("input",()=>{state.page=1;selected=null;render()});[type,order].forEach(n=>n.addEventListener("change",()=>{state.page=1;selected=null;render()}));sizes.addEventListener("change",()=>{state.size=Number(sizes.value);state.page=1;render()});render();
 }
@@ -79,7 +94,7 @@ function treeWidget(host,d){
 }
 function heatmap(host,d){
  const methods=select(d.methods.map(m=>[m,m]),d.methods[0]),toolbar=el("div","toolbar"),picker=el("details","picker"),pickerBody=el("div","picker-body"),search=searchBox("Find variables…"),status=el("p","hint"),tableBox=frame();
- const selected=new Set(d.columns.slice(0,12)),minPairs=el("input"),strength=el("input");
+ const selected=new Set(d.columns.slice(0,window.innerWidth>=1200?7:window.innerWidth>=761?4:2)),minPairs=el("input"),strength=el("input");
  minPairs.type="number";minPairs.min=0;minPairs.value=0;strength.type="number";strength.min=0;strength.max=1;strength.step=.1;strength.value=0;
  picker.append(el("summary","","Select variables"),pickerBody);toolbar.append(ctrl("Method",methods),ctrl("Minimum pairs",minPairs),ctrl("Minimum |r|",strength),picker);
  host.append(el("h2","","Focused correlation matrix"),el("p","hint","Choose up to 12 computed variables. Uncomputed or filtered pairs are labelled; complete results remain in the relationship table."),toolbar,status,tableBox);
@@ -90,7 +105,12 @@ function heatmap(host,d){
  names.forEach(a=>{const tr=el("tr"),h=el("th","",a);h.scope="row";tr.append(h);names.forEach(b=>{const p=lookup.get(JSON.stringify([methods.value,a,b])),cell=el("td");if(a===b)cell.textContent="—";else if(!p||p.coefficient===null)cell.textContent="N/A";else if(p.paired_rows<Number(minPairs.value)||Math.abs(p.coefficient)<Number(strength.value))cell.textContent="Filtered";else{const v=p.coefficient;cell.style.background=v>=0?"rgba(31,105,151,"+(Math.abs(v)*.34)+")":"rgba(180,83,9,"+(Math.abs(v)*.34)+")";cell.append(el("strong","",v.toFixed(3)),el("small","",num(p.paired_rows)+" pairs"))}tr.append(cell)});body.append(tr)});tableBox.replaceChildren(table);if(!names.length)tableBox.append(el("p","empty","Select variables to inspect."))}
  search.addEventListener("input",optionsRender);[methods,minPairs,strength].forEach(n=>n.addEventListener("change",render));optionsRender();render()
 }
-function hydrate(host){host.querySelectorAll("[data-widget]").forEach(n=>{if(n.dataset.ready)return;n.dataset.ready="1";const d=data.widgets[Number(n.dataset.widget)];if(d.kind==="table")tableWidget(n,d);else if(d.kind==="catalogue"||d.kind==="list")catalogue(n,d);else if(d.kind==="tree")treeWidget(n,d);else if(d.kind==="heatmap")heatmap(n,d)})}
+function tabs(host,d){
+ const bar=el("div","tabbar"),view=el("div","tabview");host.append(bar,view);
+ const buttons=d.tabs.map((t,i)=>btn(t.label,()=>show(i)));buttons.forEach(b=>bar.append(b));
+ function show(i){buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));view.innerHTML=d.tabs[i].html;hydrate(view)}show(0);
+}
+function hydrate(host){host.querySelectorAll("[data-widget]").forEach(n=>{if(n.dataset.ready)return;n.dataset.ready="1";const d=data.widgets[Number(n.dataset.widget)];if(d.kind==="table")tableWidget(n,d);else if(d.kind==="catalogue"||d.kind==="list")catalogue(n,d);else if(d.kind==="tree")treeWidget(n,d);else if(d.kind==="heatmap")heatmap(n,d);else if(d.kind==="tabs")tabs(n,d)})}
 const top=el("header","topbar"),brand=el("div","brand",data.title),actions=el("div","actions"),shell=el("div","shell"),side=el("aside","sidebar"),nav=el("nav"),pane=el("main","pane"),mobile=el("div","mobile-nav");
 nav.setAttribute("aria-label","Workspace sections");side.append(el("p","navtitle","WORKSPACE"),nav);
 const all=[{id:"overview",label:"Overview"},...data.panels],mobileSelect=select(all.map(p=>[p.id,p.label]),"overview");mobile.append(ctrl("Section",mobileSelect));
