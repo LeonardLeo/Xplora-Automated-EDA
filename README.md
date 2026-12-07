@@ -84,3 +84,7 @@ The combined Xplora [operational-data case](https://github.com/LeonardLeo/Xplora
 - [Xplora parent library](https://github.com/LeonardLeo/Xplora)
 
 Full profiling requires in-memory tabular data. Optional streaming CSV token inspection is not a full streaming EDA engine. Supported runtime dependencies are pandas, NumPy and SciPy. The project licence and public release remain subject to maintainer approval.
+
+## Interactive workspace (development)
+
+`report.to_interactive_html('workspace.html')` adds an offline, section-based workspace with searchable paginated tables, column selection, focused heatmaps and lazy detail navigation. `to_html()` retains the static report. The new interface is opt-in during browser and usability verification; analytical coverage does not change.

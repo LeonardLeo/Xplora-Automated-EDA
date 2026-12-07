@@ -23,3 +23,6 @@ xplora-eda = "xplora_eda.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["xplora_eda*"]
+
+[tool.setuptools.package-data]
+xplora_eda = ["assets/*.css", "assets/*.js"]

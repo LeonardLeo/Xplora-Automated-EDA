@@ -168,6 +168,14 @@ class Report:
             Path(path).write_text(output + "\n", encoding="utf-8")
         return output
 
+    def to_interactive_html(self, path=None):
+        """Export an offline, paginated analytical workspace."""
+        from .interactive import eda_workspace
+        content = eda_workspace(self.summary, render_html(self.summary))
+        if path is not None:
+            Path(path).write_text(content, encoding="utf-8")
+        return content
+
     def to_html(self, path=None):
         content = render_html(self.summary)
         if path is not None:
