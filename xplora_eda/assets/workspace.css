@@ -111,3 +111,13 @@
 #workspace .table-frame .heat-grid{width:auto;min-width:100%}
 #workspace .toolbar input[type="number"]{width:100px}
 @media(max-width:760px){#workspace .detailview{padding:12px;border:0;margin:0}#workspace .heat-grid th:first-child{min-width:98px;max-width:120px}#workspace .heat-grid td,#workspace .heat-grid th:not(:first-child){min-width:75px;max-width:105px}#workspace .heat-grid td{font-size:12px}}
+
+#workspace .card-frame{border:0;overflow:visible;max-height:none}
+#workspace .card-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px}
+#workspace .result-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+#workspace .result-card h3{font-size:14px;line-height:1.4;margin:0 0 7px;overflow-wrap:anywhere}
+#workspace .result-card dl{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,1.2fr);gap:3px 10px;margin:0;font-size:12px}
+#workspace .result-card dt{color:var(--muted)}
+#workspace .result-card dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+#workspace .pane h1:focus,#workspace .detailview h3:focus{outline:none}
+@media(max-width:760px){#workspace .card-results{grid-template-columns:1fr}#workspace .result-card{padding:10px}#workspace .toolbar{gap:6px}#workspace .toolbar button{font-size:12px;padding:6px 8px}#workspace .pager button{font-size:12px;padding:6px 8px}#workspace .pager input{width:47px}}

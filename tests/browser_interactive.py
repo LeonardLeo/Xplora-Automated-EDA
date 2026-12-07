@@ -37,7 +37,7 @@ def main():
                 else:
                     page.locator(".sidebar").get_by_role("button",name=name,exact=True).click()
             nav("Column profiles")
-            assert page.locator(".catalogue > button").count()==10
+            assert page.locator(".catalogue > button").count()==(5 if width<=760 else 10)
             page.screenshot(path=str(out/f"catalogue-{width}.png"))
             page.get_by_label("Data type").select_option("categorical")
             assert page.locator(".catalogue > button").count()==1
@@ -46,7 +46,7 @@ def main():
             assert "measurement_000" in page.locator(".catalogue > button").first.inner_text()
             page.get_by_label("Sort by").select_option("original")
             page.get_by_role("button",name="Next",exact=True).click()
-            assert "11–20" in page.locator(".pager .range").inner_text()
+            assert ("6–10" if width<=760 else "11–20") in page.locator(".pager .range").inner_text()
             page.get_by_role("searchbox").fill("measurement_199")
             assert page.locator(".catalogue > button").count()==1
             page.locator(".catalogue > button").first.click()
@@ -60,7 +60,7 @@ def main():
             assert page.locator(".heat-grid tbody tr").count()==(7 if width>=1200 else 4 if width>=761 else 2)
             page.screenshot(path=str(out/f"relationships-{width}.png"))
             page.get_by_role("button",name="Pair results",exact=True).click()
-            assert page.locator("tbody tr").count()==10
+            assert page.locator(".result-card" if width<=760 else "tbody tr").count()==(5 if width<=760 else 10)
             assert "19,900" in page.locator(".pager .range").inner_text()
             page.screenshot(path=str(out/f"pairs-{width}.png"))
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")

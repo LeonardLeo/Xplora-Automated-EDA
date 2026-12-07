@@ -16,8 +16,8 @@ function pager(host,total,state,render){
  const start=(state.page-1)*state.size;
  const range=el("span","range",total?("Showing "+num(start+1)+"–"+num(Math.min(start+state.size,total))+" of "+num(total)):"No matching results");
  range.setAttribute("role","status");host.append(range);
- const go=p=>{state.page=p;render()};
- const first=btn("First",()=>go(1)),prev=btn("Previous",()=>go(state.page-1)),next=btn("Next",()=>go(state.page+1)),last=btn("Last",()=>go(pages));
+ const go=(p,label)=>{state.page=p;render();const target=[...host.querySelectorAll("button")].find(n=>n.textContent===label&&!n.disabled);(target||host.querySelector("input"))?.focus({preventScroll:true})};
+ const first=btn("First",()=>go(1,"First")),prev=btn("Previous",()=>go(state.page-1,"Previous")),next=btn("Next",()=>go(state.page+1,"Next")),last=btn("Last",()=>go(pages,"Last"));
  first.disabled=prev.disabled=state.page===1;next.disabled=last.disabled=state.page===pages;
  const jump=el("input");jump.type="number";jump.min=1;jump.max=pages;jump.value=state.page;jump.setAttribute("aria-label","Page number");jump.addEventListener("change",()=>{const p=Number(jump.value);if(Number.isInteger(p)&&p>=1&&p<=pages)go(p);else jump.value=state.page});
  host.append(first,prev,jump,el("span","hint","of "+num(pages)),next,last);
@@ -25,9 +25,14 @@ function pager(host,total,state,render){
 }
 function comparable(x){const s=x.trim().replace(/,/g,"");if(/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?%?$/i.test(s))return Number(s.replace("%",""))/(s.endsWith("%")?100:1);return null}
 function tableWidget(host,d){
- const state={page:1,size:10}, toolbar=el("div","toolbar"), box=frame(), foot=el("div","pager"), q=searchBox("Search all columns…");
- const sizes=select([10,25,50,100].map(n=>[n,n]),10);
+ const narrow=window.innerWidth<=760, state={page:1,size:narrow?5:10}, toolbar=el("div","toolbar"), box=frame(), foot=el("div","pager"), q=searchBox("Search all columns…");
+ const sizes=select([5,10,25,50,100].map(n=>[n,n]),state.size);
  let sort=-1,dir=1,visible=new Set(d.columns.map((_,i)=>i).slice(0,6)),filtered=d.rows;
+ const outcome=d.columns.indexOf("Outcome"),coefficient=d.columns.indexOf("Coefficient");
+ if(narrow&&outcome>=0)visible=new Set([0,outcome,d.columns.indexOf("Observed"),d.columns.indexOf("Limit")].filter(i=>i>=0));
+ else if(narrow&&d.correlation_filters)visible=new Set([0,1,coefficient,4]);
+ else if(narrow)visible=new Set(d.columns.map((_,i)=>i).slice(0,4));
+ let cards=narrow&&d.columns.length>2;
  const picker=el("details","picker"), summary=el("summary","","Columns"), checks=el("div","picker-body");
  picker.append(summary,checks);
  d.columns.forEach((c,i)=>{const cb=el("input");cb.type="checkbox";cb.checked=visible.has(i);cb.disabled=i===0;cb.addEventListener("change",()=>{cb.checked?visible.add(i):visible.delete(i);render()});const l=el("label");l.append(cb,el("span","",c));checks.append(l)});
@@ -37,14 +42,15 @@ function tableWidget(host,d){
  minStrength.type="number";minStrength.min=0;minStrength.max=1;minStrength.step=.1;minStrength.value=0;
  minSupport.type="number";minSupport.min=0;minSupport.value=0;
  const exportBtn=btn("Export filtered CSV",()=>{const cols=[...visible].sort((a,b)=>a-b);download("xplora-filtered.csv",[cols.map(i=>csvCell(d.columns[i])).join(","),...filtered.map(r=>cols.map(i=>csvCell(r[i])).join(","))].join("\r\n"),"text/csv;charset=utf-8")});
- if(!compact)toolbar.append(ctrl("Search",q,"search"),ctrl("Rows per page",sizes));if(d.columns.length>2)toolbar.append(picker);if(d.correlation_filters)toolbar.append(ctrl("Method filter",method),ctrl("Minimum |r|",minStrength),ctrl("Minimum paired rows",minSupport));toolbar.append(exportBtn);host.append(toolbar,box,foot);
+ if(!compact)toolbar.append(ctrl("Search",q,"search"),ctrl("Rows per page",sizes));if(d.columns.length>2){toolbar.append(picker);const view=btn(cards?"Table view":"Card view",()=>{cards=!cards;view.textContent=cards?"Table view":"Card view";render()});toolbar.append(view)}if(d.correlation_filters)toolbar.append(ctrl("Method filter",method),ctrl("Minimum |r|",minStrength),ctrl("Minimum paired rows",minSupport));toolbar.append(exportBtn);host.append(toolbar,box,foot);
  function render(){
   const query=q.value.trim().toLowerCase();filtered=query?d.rows.filter(r=>r.some(c=>c.toLowerCase().includes(query))):d.rows.slice();
   if(d.correlation_filters)filtered=filtered.filter(r=>(!method.value||r[2]===method.value)&&(r[3]==="N/A"?Number(minStrength.value)===0:Math.abs(Number(r[3]))>=Number(minStrength.value))&&Number(r[4])>=Number(minSupport.value));
   foot.hidden=filtered.length<=state.size;
   if(sort>=0)filtered.sort((a,b)=>{const x=comparable(a[sort]),y=comparable(b[sort]);return dir*(x!==null&&y!==null?x-y:a[sort].localeCompare(b[sort],undefined,{numeric:true}))});
   const start=pager(foot,filtered.length,state,render),cols=[...visible].sort((a,b)=>a-b);
-  const table=el("table"),head=el("thead"),tr=el("tr"),body=el("tbody");
+  if(cards){const cardsHost=el("div","card-results");filtered.slice(start,start+state.size).forEach(r=>{const card=el("article","result-card"),heading=el("h3","",r[cols[0]]);card.append(heading);const dl=el("dl");cols.slice(1).forEach(i=>{dl.append(el("dt","",d.columns[i]),el("dd","",r[i]))});card.append(dl);cardsHost.append(card)});box.replaceChildren(cardsHost);box.classList.add("card-frame");if(!filtered.length)box.append(el("p","empty","No rows match your search."));return}
+  box.classList.remove("card-frame");const table=el("table"),head=el("thead"),tr=el("tr"),body=el("tbody");
   cols.forEach(i=>{const th=el("th");th.scope="col";if(sort===i)th.setAttribute("aria-sort",dir===1?"ascending":"descending");th.append(btn(d.columns[i]+(sort===i?(dir===1?" ↑":" ↓"):""),()=>{dir=sort===i?-dir:1;sort=i;state.page=1;render()}));tr.append(th)});
   head.append(tr);table.append(head,body);
   filtered.slice(start,start+state.size).forEach(r=>{const row=el("tr");cols.forEach(i=>{const cell=el("td","",r[i]);cell.title=r[i];row.append(cell)});body.append(row)});
@@ -53,7 +59,7 @@ function tableWidget(host,d){
  q.addEventListener("input",()=>{state.page=1;render()});sizes.addEventListener("change",()=>{state.size=Number(sizes.value);state.page=1;render()});[method,minStrength,minSupport].forEach(n=>n.addEventListener("change",()=>{state.page=1;render()}));render();
 }
 function catalogue(host,d){
- const state={page:1,size:10},q=searchBox("Find a field or result…"),sizes=select([10,25,50,100].map(n=>[n,n]),10),toolbar=el("div","toolbar"),list=el("div","catalogue"),footer=el("div","pager"),detail=el("div","detailview");
+ const state={page:1,size:window.innerWidth<=760?5:10},q=searchBox("Find a field or result…"),sizes=select([5,10,25,50,100].map(n=>[n,n]),state.size),toolbar=el("div","toolbar"),list=el("div","catalogue"),footer=el("div","pager"),detail=el("div","detailview");
  detail.hidden=true;let selected=null;
  const isFields=d.items.some(v=>v.kind!==undefined),type=select([["","All types"],...[...new Set(d.items.map(v=>v.kind).filter(Boolean))].sort().map(v=>[v,v])],""),order=select([["original","Original order"],["name","Field name"],["missing","Missingness ↓"],["distinct","Distinct values ↓"]],"original");
  toolbar.append(ctrl("Search",q,"search"));if(isFields)toolbar.append(ctrl("Data type",type),ctrl("Sort by",order));toolbar.append(ctrl("Items per page",sizes));host.append(toolbar,list,footer,detail);
