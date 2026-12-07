@@ -48,20 +48,25 @@ function tableWidget(host,d){
 function catalogue(host,d){
  const state={page:1,size:10},q=searchBox("Find a field or result…"),sizes=select([10,25,50,100].map(n=>[n,n]),10),toolbar=el("div","toolbar"),list=el("div","catalogue"),footer=el("div","pager"),detail=el("div","detailview");
  detail.hidden=true;let selected=null;
- toolbar.append(ctrl("Search",q,"search"),ctrl("Items per page",sizes));host.append(toolbar,list,footer,detail);
+ const isFields=d.items.some(v=>v.kind!==undefined),type=select([["","All types"],...[...new Set(d.items.map(v=>v.kind).filter(Boolean))].sort().map(v=>[v,v])],""),order=select([["original","Original order"],["name","Field name"],["missing","Missingness ↓"],["distinct","Distinct values ↓"]],"original");
+ toolbar.append(ctrl("Search",q,"search"));if(isFields)toolbar.append(ctrl("Data type",type),ctrl("Sort by",order));toolbar.append(ctrl("Items per page",sizes));host.append(toolbar,list,footer,detail);
  function render(){
-  const query=q.value.trim().toLowerCase(),items=d.items.map((v,i)=>({v,i})).filter(x=>x.v.label.toLowerCase().includes(query));
+  const query=q.value.trim().toLowerCase(),items=d.items.map((v,i)=>({v,i})).filter(x=>(x.v.label+" "+(x.v.meta||"")).toLowerCase().includes(query)&&(!isFields||!type.value||x.v.kind===type.value));
+  if(isFields&&order.value==="name")items.sort((a,b)=>a.v.label.localeCompare(b.v.label,undefined,{numeric:true}));
+  if(isFields&&order.value==="missing")items.sort((a,b)=>(b.v.missing??-1)-(a.v.missing??-1));
+  if(isFields&&order.value==="distinct")items.sort((a,b)=>(b.v.distinct??-1)-(a.v.distinct??-1));
   const start=pager(footer,items.length,state,render);list.replaceChildren();
   items.slice(start,start+state.size).forEach(({v,i})=>{
    if(d.kind==="list"){const n=el("div");n.innerHTML=v.html;list.append(n);hydrate(n);return}
-   const b=btn(v.label,()=>{selected=selected===i?null:i;render();if(selected!==null){detail.querySelector("h3").focus();detail.scrollIntoView({block:"nearest"})}});
+   const b=btn("",()=>{selected=selected===i?null:i;render();if(selected!==null){detail.querySelector("h3").focus();detail.scrollIntoView({block:"nearest"})}});
+   const label=el("span","item-label",v.label);if(v.meta)label.append(el("small","item-meta",v.meta));b.append(label);
    b.setAttribute("aria-expanded",String(selected===i));b.append(el("span","hint",selected===i?"Close":"Open ›"));list.append(b);
   });
   if(!items.length)list.append(el("p","empty","No matching results."));
   if(selected===null||!items.some(x=>x.i===selected)){detail.hidden=true;detail.replaceChildren();selected=null}
   else{detail.hidden=false;const h=el("h3","",d.items[selected].label);h.tabIndex=-1;const body=el("div");body.innerHTML=d.items[selected].html;detail.replaceChildren(h,btn("Close details",()=>{selected=null;render();list.querySelector("button")?.focus()}),body);hydrate(body)}
  }
- q.addEventListener("input",()=>{state.page=1;selected=null;render()});sizes.addEventListener("change",()=>{state.size=Number(sizes.value);state.page=1;render()});render();
+ q.addEventListener("input",()=>{state.page=1;selected=null;render()});[type,order].forEach(n=>n.addEventListener("change",()=>{state.page=1;selected=null;render()}));sizes.addEventListener("change",()=>{state.size=Number(sizes.value);state.page=1;render()});render();
 }
 function treeWidget(host,d){
  let path=[],state={page:1,size:10};const bar=el("div","toolbar"),body=el("div","catalogue"),foot=el("div","pager");host.append(bar,body,foot);

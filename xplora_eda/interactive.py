@@ -139,7 +139,13 @@ def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None):
                     for c in batch:
                         label=next(c.descendants("summary"),None)
                         body=[x for x in c.children if not isinstance(x,Node) or x.tag!="summary"]
-                        items.append({"label":label.text() if label else "Details","html":"".join(transform(x) for x in body)})
+                        parts=[x.text() for x in label.children if isinstance(x,Node)] if label else []
+                        name=parts[0] if parts else label.text() if label else "Details"
+                        info=summary.get("fields",{}).get(name)
+                        item={"label":name,"meta":" · ".join(parts[1:]),"html":"".join(transform(x) for x in body)}
+                        if info is not None:
+                            item.update(kind=info["kind"],missing=info["missing_fraction"],distinct=info["distinct"])
+                        items.append(item)
                     output.append(widget({"kind":"catalogue","items":items}))
                 elif group!="details" and len(batch)>10:
                     output.append(widget({"kind":"list","items":[{"label":c.text(),"html":transform_single(c)} for c in batch]}))

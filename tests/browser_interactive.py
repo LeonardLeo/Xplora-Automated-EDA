@@ -39,12 +39,18 @@ def main():
             nav("Column profiles")
             assert page.locator(".catalogue > button").count()==10
             page.screenshot(path=str(out/f"catalogue-{width}.png"))
+            page.get_by_label("Data type").select_option("categorical")
+            assert page.locator(".catalogue > button").count()==1
+            page.get_by_label("Data type").select_option("")
+            page.get_by_label("Sort by").select_option("missing")
+            assert "measurement_000" in page.locator(".catalogue > button").first.inner_text()
+            page.get_by_label("Sort by").select_option("original")
             page.get_by_role("button",name="Next",exact=True).click()
             assert "11–20" in page.locator(".pager .range").inner_text()
             page.get_by_role("searchbox").fill("measurement_199")
             assert page.locator(".catalogue > button").count()==1
             page.locator(".catalogue > button").first.click()
-            assert page.locator(".detailview").is_visible()
+            assert page.locator(".detailview").first.is_visible()
             page.screenshot(path=str(out/f"profile-{width}.png"))
             nav("Numeric relationships")
             assert page.locator(".heat-grid tbody tr").count()==12

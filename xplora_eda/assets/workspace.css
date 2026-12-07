@@ -89,3 +89,13 @@
  #workspace .shell{display:block;height:auto;overflow:visible}
  #workspace .pane,#workspace .table-frame{overflow:visible;max-height:none}
 }
+
+#workspace .pane{width:100%;max-width:none;margin:0}
+#workspace .catalogue button{min-height:46px;padding:8px 12px}
+#workspace .item-label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;font-weight:600}
+#workspace .item-meta{font-weight:400;color:var(--muted);font-size:12px}
+#workspace .catalogue button>span:last-child{flex-shrink:0}
+#workspace .brand{min-width:0;overflow-wrap:anywhere}
+#workspace .control{max-width:100%}
+#workspace .control input,#workspace .control select{min-width:0}
+@media(max-width:760px){#workspace .item-label{display:block}#workspace .item-meta{display:block;margin-top:2px}#workspace .topbar .actions{margin-left:0}#workspace .topbar .brand{flex:1;min-width:140px;font-size:16px}}
