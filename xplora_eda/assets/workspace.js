@@ -209,7 +209,25 @@ function subgroup(host,d){
  q.addEventListener("input",()=>{state.page=1;renderOptions()});field.addEventListener("change",renderComparison);renderOptions();renderComparison();
 }
 
-function hydrate(host){host.querySelectorAll("[data-widget]").forEach(n=>{if(n.dataset.ready)return;n.dataset.ready="1";const d=data.widgets[Number(n.dataset.widget)];if(d.kind==="table")tableWidget(n,d);else if(d.kind==="catalogue"||d.kind==="list")catalogue(n,d);else if(d.kind==="tree")treeWidget(n,d);else if(d.kind==="heatmap")heatmap(n,d);else if(d.kind==="tabs")tabs(n,d);else if(d.kind==="subgroup")subgroup(n,d);else if(d.kind==="pairs"){const pairs=reportPairs(data.widgets[d.source_widget]);const state=saved(d,{});if(!state.table)state.table={kind:"table",columns:["First","Second","Method","Coefficient","Paired rows"],rows:pairs.map(p=>[p.left,p.right,p.method,p.coefficient===null?"N/A":String(p.coefficient),String(p.paired_rows)]),correlation_filters:true};tableWidget(n,state.table)}})}
+function missingPatterns(host,d){
+ const source=d.data, patterns=source.patterns||[], fields=[...new Set(patterns.flatMap(p=>p.missing_columns))];
+ const query=searchBox("Filter fields…"), limit=select([10,20,50].map(n=>[n,n]),10), output=el("div");
+ host.append(el("h3","","Missingness pattern matrix"),el("p","hint","Aggregated patterns only, not individual records. Counts refer to the sampled rows; unlisted patterns or fields are not assumed complete."),ctrl("Filter missing fields",query),ctrl("Maximum patterns",limit),output);
+ function render(){
+  output.replaceChildren();const q=query.value.trim().toLowerCase(), names=fields.filter(c=>c.toLowerCase().includes(q)).slice(0,20);
+  const selected=patterns.filter(p=>!q||p.missing_columns.some(c=>c.toLowerCase().includes(q))).slice(0,Number(limit.value));
+  const table=el("table","heat-grid"),head=el("thead"),header=el("tr"),body=el("tbody"),wrap=frame();
+  for(const name of ["Rows",...names]){const h=el("th","",name);h.scope="col";header.append(h)}head.append(header);
+  for(const p of selected){const row=el("tr"),label=el("th","",num(p.rows));label.scope="row";row.append(label);
+   for(const name of names){const missing=p.missing_columns.includes(name),cell=el("td","",missing?"Missing":"Observed");cell.style.background=missing?"#e4d5f2":"#edf1f5";cell.style.color="#29243b";row.append(cell)}body.append(row)}
+  table.append(head,body);wrap.append(table);
+  const count=selected.reduce((sum,p)=>sum+p.rows,0);
+  output.append(el("p","hint",num(selected.length)+" of "+num(patterns.length)+" reported patterns · "+num(count)+" represented rows / "+num(source.sample_rows)+" sampled · "+num(names.length)+" of "+num(fields.length)+" fields with reported missingness."));
+  if(selected.length)output.append(wrap);else output.append(el("p","","No matching patterns."));
+ }
+ query.addEventListener("input",render);limit.addEventListener("change",render);render();
+}
+function hydrate(host){host.querySelectorAll("[data-widget]").forEach(n=>{if(n.dataset.ready)return;n.dataset.ready="1";const d=data.widgets[Number(n.dataset.widget)];if(d.kind==="table")tableWidget(n,d);else if(d.kind==="catalogue"||d.kind==="list")catalogue(n,d);else if(d.kind==="missing-patterns")missingPatterns(n,d);else if(d.kind==="tree")treeWidget(n,d);else if(d.kind==="heatmap")heatmap(n,d);else if(d.kind==="tabs")tabs(n,d);else if(d.kind==="subgroup")subgroup(n,d);else if(d.kind==="pairs"){const pairs=reportPairs(data.widgets[d.source_widget]);const state=saved(d,{});if(!state.table)state.table={kind:"table",columns:["First","Second","Method","Coefficient","Paired rows"],rows:pairs.map(p=>[p.left,p.right,p.method,p.coefficient===null?"N/A":String(p.coefficient),String(p.paired_rows)]),correlation_filters:true};tableWidget(n,state.table)}})}
 const top=el("header","topbar"),brand=el("div","brand",data.title),actions=el("div","actions"),shell=el("div","shell"),side=el("aside","sidebar"),nav=el("nav"),pane=el("main","pane"),mobile=el("div","mobile-nav");
 nav.setAttribute("aria-label","Workspace sections");side.append(el("p","navtitle","WORKSPACE"),nav);
 const all=[{id:"overview",label:"Overview"},...data.panels],mobileSelect=select(all.map(p=>[p.id,p.label]),"overview");mobile.append(ctrl("Section",mobileSelect));
