@@ -7,7 +7,7 @@ from xplora_eda import analyse
 out=Path("results/showcase");out.mkdir(parents=True,exist_ok=True)
 wine=load_wine(as_frame=True).frame.rename(columns={"target":"cultivar"})
 wine["cultivar"]=wine["cultivar"].map({0:"Cultivar 1",1:"Cultivar 2",2:"Cultivar 3"})
-report=analyse(wine,target="cultivar",task="classification",subgroup_column="cultivar",subgroup_fields=("alcohol","color_intensity"),pca_components=3,include_labels=True)
+report=analyse(wine,target="cultivar",task="classification",subgroup_column="cultivar",subgroup_fields=("alcohol","color_intensity"),pca_components=3,include_values=True)
 path=out/"wine.html";report.to_interactive_html(path)
 def capture(page,name):
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
