@@ -24,9 +24,12 @@ with sync_playwright() as pw:
     capture(page,"overview")
     def nav(label):page.locator(".sidebar").get_by_role("button",name=label,exact=True).click()
     nav("Column profiles");page.get_by_role("searchbox",name="Search",exact=True).fill("alcohol");page.locator(".catalogue > button").first.click()
-    page.get_by_role("button",name="Distribution",exact=True).click();assert page.locator(".histogram-svg rect.histogram-bin").count() == 12;capture(page,"distribution")
+    page.get_by_role("button",name="Distribution",exact=True).click();assert page.locator(".histogram-svg rect.histogram-bin").count() == 12;page.locator(".detailview").scroll_into_view_if_needed();capture(page,"distribution")
     nav("Numeric relationships");capture(page,"relationships")
     nav("Subgroup exploration");assert page.locator(".quartile-svg circle").count()==3;capture(page,"subgroups")
+    nav("Target overview");capture(page,"target")
+    nav("Principal components");capture(page,"pca")
+    nav("Column profiles");page.get_by_role("button",name="Compare distributions",exact=True).click();capture(page,"distribution-explorer")
     page.close()
     page=b.new_page(viewport={"width":390,"height":844});page.goto(path.resolve().as_uri());capture(page,"mobile")
     assert not errors,errors
