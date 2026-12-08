@@ -27,6 +27,15 @@ def main():
     group_summary={"subgroups":{"groups":groups,"covered_rows":25000,"sample_rows":25000,"interpretation":"Generated presentation stress fixture."},"exact_integer":2**63+1}
     groups_path=out/"groups-500.html"
     groups_path.write_text(render_workspace('<html><head><style></style></head><body><main><section><h2>Subgroup exploration</h2><p>Generated fixture</p></section></main></body></html>',title="Xplora group fixture",subtitle="Presentation only",metrics=[],summary=group_summary),encoding="utf-8")
+    dates=pd.date_range("2025-01-01",periods=96,freq="D")
+    step=np.arange(96)
+    temporal_frame=pd.DataFrame({"date":dates,"reading":step+3*np.sin(2*np.pi*step/7),
+                                 "secondary":step*.5,"target":step*2})
+    temporal_frame.loc[4,"reading"]=np.nan
+    advanced=analyse(temporal_frame,target="target",task="regression",time_column="date",
+                     frequency="1D",seasonal_lags=(7,),trend=True,pca_components=2,
+                     missing_investigation=True)
+    advanced_path=out/"advanced.html";advanced.to_interactive_html(advanced_path)
     results=[]
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True)
@@ -117,6 +126,41 @@ def main():
                 assert not violations,violations
             assert not errors and not external,(errors,external)
             results.append({"width":width,"load_seconds":elapsed,"live_nodes":page.locator("#workspace *").count()})
+            page.close()
+        for width,height in [(1440,900),(768,1024),(390,844),(320,740)]:
+            page=browser.new_page(viewport={"width":width,"height":height})
+            errors=[];external=[]
+            page.on("pageerror",lambda e:errors.append(str(e)))
+            page.on("request",lambda r:external.append(r.url) if r.url.startswith(("https:","http:")) else None)
+            page.goto(advanced_path.resolve().as_uri())
+            def nav_advanced(name):
+                if width<=760:page.locator(".mobile-nav select").select_option(label=name)
+                else:page.locator(".sidebar").get_by_role("button",name=name,exact=True).click()
+            nav_advanced("Target overview")
+            page.get_by_label("Association measure",exact=True).select_option("spearman")
+            page.get_by_label("Find target feature",exact=True).fill("secondary")
+            target=page.locator('[data-kind="target-explorer"]')
+            assert target.get_by_role("rowheader",name="secondary",exact=True).is_visible()
+            page.get_by_label("Minimum paired observations",exact=True).fill("1000")
+            assert target.get_by_text("No matching associations.",exact=True).is_visible()
+            page.get_by_label("Minimum paired observations",exact=True).fill("0")
+            page.get_by_label("Find target feature",exact=True).fill("")
+            page.screenshot(path=str(out/f"target-{width}.png"))
+            nav_advanced("Time-series diagnostics")
+            page.get_by_label("Temporal measurement",exact=True).select_option(label="reading")
+            assert page.get_by_text("Theil-Sen slope per step:",exact=False).is_visible()
+            page.get_by_label("Seasonal period",exact=True).select_option(label="Period 7 steps")
+            assert page.get_by_role("img",name="Detrended phase medians for period 7").is_visible()
+            page.screenshot(path=str(out/f"temporal-{width}.png"))
+            nav_advanced("Principal components")
+            assert page.get_by_role("img",name="Explained variance bars and cumulative variance line").is_visible()
+            page.get_by_label("Inspect component",exact=True).select_option(label="PC 2")
+            page.screenshot(path=str(out/f"pca-{width}.png"))
+            nav_advanced("Data quality")
+            assert page.get_by_role("heading",name="Missingness pattern matrix",exact=True).is_visible()
+            page.screenshot(path=str(out/f"missingness-{width}.png"))
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+            assert not errors and not external,(errors,external)
             page.close()
         page=browser.new_page(viewport={"width":1440,"height":900})
         page.goto(wide.resolve().as_uri());page.locator(".sidebar").get_by_role("button",name="Column profiles",exact=True).click()
