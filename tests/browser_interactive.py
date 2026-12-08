@@ -47,6 +47,13 @@ def main():
                 else:
                     page.locator(".sidebar").get_by_role("button",name=name,exact=True).click()
             nav("Column profiles")
+            page.get_by_role("searchbox",name="Find field").fill("measurement_199")
+            page.get_by_label("Field",exact=True).select_option(label="measurement_199")
+            assert page.get_by_role("img",name="Distribution of measurement_199").is_visible()
+            page.get_by_label("Measure",exact=True).select_option("share")
+            page.screenshot(path=str(out/f"distribution-explorer-{width}.png"))
+            page.get_by_role("searchbox",name="Find field").fill("")
+            page.get_by_label("Field",exact=True).select_option(label="measurement_000")
             assert page.locator(".catalogue > button").count()==(5 if width<=760 else 10)
             page.screenshot(path=str(out/f"catalogue-{width}.png"))
             page.get_by_label("Data type").select_option("categorical")
@@ -57,7 +64,7 @@ def main():
             page.get_by_label("Sort by").select_option("original")
             page.get_by_role("button",name="Next",exact=True).click()
             assert ("6–10" if width<=760 else "11–20") in page.locator(".pager .range").inner_text()
-            page.get_by_role("searchbox").fill("measurement_199")
+            page.get_by_role("searchbox",name="Search",exact=True).fill("measurement_199")
             assert page.locator(".catalogue > button").count()==1
             page.locator(".catalogue > button").first.click()
             assert page.locator(".detailview").first.is_visible()
@@ -68,7 +75,7 @@ def main():
             assert page.locator(".catalogue > button").count()==1
             nav("Overview")
             nav("Column profiles")
-            assert page.get_by_role("searchbox").input_value()=="measurement_199"
+            assert page.get_by_role("searchbox",name="Search",exact=True).input_value()=="measurement_199"
             assert page.locator(".catalogue > button").count()==1
             nav("Numeric relationships")
             assert page.locator(".heat-grid tbody tr").count()==(7 if width>=1200 else 4 if width>=761 else 2)
@@ -114,7 +121,7 @@ def main():
         page=browser.new_page(viewport={"width":1440,"height":900})
         page.goto(wide.resolve().as_uri());page.locator(".sidebar").get_by_role("button",name="Column profiles",exact=True).click()
         assert page.locator(".catalogue > button").count()==10
-        page.get_by_role("searchbox").fill("field_0999");assert page.locator(".catalogue > button").count()==1
+        page.get_by_role("searchbox",name="Search",exact=True).fill("field_0999");assert page.locator(".catalogue > button").count()==1
         page.screenshot(path=str(out/"thousand-search.png"));page.close()
         page=browser.new_page(viewport={"width":1440,"height":900})
         page.goto(groups_path.resolve().as_uri());page.locator(".sidebar").get_by_role("button",name="Subgroup exploration",exact=True).click()
