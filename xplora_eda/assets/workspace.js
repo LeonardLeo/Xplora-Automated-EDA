@@ -249,6 +249,7 @@ function distributionExplorer(host,d){
  host.append(el("h3","","Distribution explorer"),el("p","hint","Explore computed bin counts or leading category frequencies. No raw records are used."));
  if(!names.length){host.append(el("p","","No numeric or categorical distributions available."));return}
  const q=searchBox("Find a field…"), pick=select(names.map((n,i)=>[i,n]),0), mode=select([["count","Count"],["share","Share of observed values"]],"count"), out=el("div");
+ q.setAttribute("aria-label","Find field");pick.setAttribute("aria-label","Field");mode.setAttribute("aria-label","Measure");
  host.append(ctrl("Find field",q),ctrl("Field",pick),ctrl("Measure",mode),out);
  function render(){
   out.replaceChildren();if(pick.value===""){out.append(el("p","","No matching fields."));return}
