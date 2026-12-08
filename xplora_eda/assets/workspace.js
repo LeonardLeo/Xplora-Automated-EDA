@@ -261,7 +261,7 @@ function distributionExplorer(host,d){
   const values=counts.map(c=>mode.value==="share"?(observed?c/observed:0):c), max=mode.value==="share"?1:Math.max(1,...values);
   values.forEach((v,i)=>{const y=15+i*30,label=labels[i], shown=label.length>28?label.slice(0,27)+"…":label;const t=chartSvg("text",{x:5,y:y+13,class:"axis-label"},shown);t.append(chartSvg("title",{},label));const bar=chartSvg("rect",{x:215,y,width:Math.max(0,340*v/max),height:18,fill:"#50649d"});bar.append(chartSvg("title",{},label+": "+num(counts[i])));chart.append(t,bar,chartSvg("text",{x:Math.min(565,220+340*v/max),y:y+13,class:"axis-label"},mode.value==="share"?(v*100).toFixed(1)+"%":num(v)))});
   out.append(chart);
-  if(f.numeric){const stats=f.numeric, table=el("table"),body=el("tbody");for(const [label,key] of [["Minimum","min"],["First quartile","q1"],["Median","median"],["Third quartile","q3"],["Maximum","max"],["Mean","mean"],["Standard deviation","std"],["IQR flagged values","iqr_outliers"]]){const row=el("tr"),th=el("th","",label);th.scope="row";row.append(th,el("td","",stats[key]==null?"Not assessed":num(stats[key])));body.append(row)}table.append(body);out.append(table,el("p","hint","IQR flags identify unusual values, not necessarily errors."))}
+  if(f.numeric)out.append(el("p","hint","Open Field profiles for summary statistics and exact distribution details."));
   else out.append(el("p","hint","Only leading categories are shown. Their shares use all observed values as the denominator."));
  }
  q.addEventListener("input",()=>{const old=pick.value;pick.replaceChildren();names.forEach((n,i)=>{if(n.toLowerCase().includes(q.value.trim().toLowerCase())){const o=el("option","",n);o.value=i;pick.append(o)}});if([...pick.options].some(o=>o.value===old))pick.value=old;render()});pick.addEventListener("change",render);mode.addEventListener("change",render);render();
@@ -335,7 +335,6 @@ if(data.overview?.length){const insights=el("div","overview-insights");data.over
 const panel=el("section","overview-directory");panel.append(el("h2","","Investigate your results"),el("p","hint","Open a section to examine the underlying evidence."));const grid=el("div","shortcut-grid");data.panels.forEach((x,i)=>{const b=btn("",()=>show(x.id));b.append(el("span","section-index",String(i+1).padStart(2,"0")),el("span","section-label",x.label+" ›"));grid.append(b)});panel.append(grid);pane.append(panel)}
 
 function show(id){const p=all.find(x=>x.id===id)||all[0];mobileSelect.value=p.id;buttons.forEach((b,k)=>{if(k===p.id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});pane.replaceChildren(el("div","crumb","Workspace / "+p.label));const heading=el("h1","",p.label);heading.tabIndex=-1;pane.append(heading);
- if(p.id!=="overview"){const jump=el("div","section-jump");const idx=all.findIndex(x=>x.id===p.id);if(idx>1)jump.append(btn("Previous section",()=>show(all[idx-1].id)));jump.append(btn("Overview",()=>show("overview")));if(idx<all.length-1)jump.append(btn("Next section",()=>show(all[idx+1].id)));pane.append(jump)}
  if(p.id==="overview"){overviewPane()}
  else{const panel=el("div","panel");panel.innerHTML=p.html;pane.append(panel);hydrate(panel)}
  pane.scrollTop=0;if(window.innerWidth<=760)window.scrollTo(0,0);heading.focus({preventScroll:true});
