@@ -51,7 +51,7 @@ jobs:
           cp examples/example.csv /tmp/xplora-example.csv
           cd /tmp
           /tmp/eda-package-check/bin/xplora-eda xplora-example.csv --target sales --output xplora-installed-results
-          /tmp/eda-package-check/bin/python -c "import xplora_eda; import json; assert json.load(open('xplora-installed-results/profile.json'))['rows'] > 0"
+          /tmp/eda-package-check/bin/python -c "import xplora_eda; import json; assert json.load(open('xplora-installed-results/profile.json'))['rows'] > 0; import pandas as pd; r=xplora_eda.analyse(pd.DataFrame({'x':[1,2]})); r.to_interactive_html('installed-eda.html'); assert 'Compare distributions' in open('installed-eda.html',encoding='utf-8').read()"
       - uses: actions/upload-artifact@v4
         if: matrix.python == '3.11'
         with:

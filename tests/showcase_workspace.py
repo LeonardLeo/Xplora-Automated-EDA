@@ -30,6 +30,9 @@ with sync_playwright() as pw:
     nav("Target overview");capture(page,"target")
     nav("Principal components");capture(page,"pca")
     nav("Column profiles");page.get_by_role("button",name="Compare distributions",exact=True).click();capture(page,"distribution-explorer")
+    page.goto((Path("results/interactive")/"advanced.html").resolve().as_uri())
+    nav("Time-series diagnostics");page.get_by_label("Temporal measurement",exact=True).select_option(label="reading");page.get_by_label("Seasonal period",exact=True).select_option(label="Period 7 steps");page.get_by_role("img",name="Detrended phase medians for period 7").scroll_into_view_if_needed();capture(page,"temporal")
+    nav("Data quality");capture(page,"missingness")
     page.close()
     page=b.new_page(viewport={"width":390,"height":844});page.goto(path.resolve().as_uri());capture(page,"mobile")
     assert not errors,errors
