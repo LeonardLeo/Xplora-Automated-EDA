@@ -253,3 +253,5 @@
 #workspace .stage-no{color:var(--muted);font-size:10px;font-weight:700}
 #workspace .stage-step .hint{font-size:11px}
 @media(max-width:760px){#workspace[data-product="eda"] .overview-insights{grid-template-columns:1fr}#workspace[data-product="eda"] .overview-insights .insight-card:nth-child(3){display:block}#workspace .stage-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#workspace .histogram-wrap,#workspace .quartile-wrap{padding:8px}#workspace .histogram-svg,#workspace .quartile-svg{min-height:135px}}
+
+#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 20px}#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3) h2,#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3)>p{grid-column:1/-1}#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3)>button{grid-column:1/-1;justify-self:start}@media(max-width:760px){#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3){display:block}}
