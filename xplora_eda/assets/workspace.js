@@ -292,7 +292,30 @@ function temporalExplorer(host,d){
   }phase.addEventListener("change",draw);draw()
  }pick.addEventListener("change",render);render()
 }
-function hydrate(host){host.querySelectorAll("[data-widget]").forEach(n=>{if(n.dataset.ready)return;n.dataset.ready="1";const d=data.widgets[Number(n.dataset.widget)];if(d.kind==="table")tableWidget(n,d);else if(d.kind==="catalogue"||d.kind==="list")catalogue(n,d);else if(d.kind==="temporal-explorer")temporalExplorer(n,d);else if(d.kind==="distribution-explorer")distributionExplorer(n,d);else if(d.kind==="pca-explorer")pcaExplorer(n,d);else if(d.kind==="missing-patterns")missingPatterns(n,d);else if(d.kind==="tree")treeWidget(n,d);else if(d.kind==="heatmap")heatmap(n,d);else if(d.kind==="tabs")tabs(n,d);else if(d.kind==="subgroup")subgroup(n,d);else if(d.kind==="pairs"){const pairs=reportPairs(data.widgets[d.source_widget]);const state=saved(d,{});if(!state.table)state.table={kind:"table",columns:["First","Second","Method","Coefficient","Paired rows"],rows:pairs.map(p=>[p.left,p.right,p.method,p.coefficient===null?"N/A":String(p.coefficient),String(p.paired_rows)]),correlation_filters:true};tableWidget(n,state.table)}})}
+function targetExplorer(host,d){
+ const t=d.data, associations=t.associations||[], methods=[...new Set(associations.map(x=>x.method))];
+ host.append(el("h3","","Target diagnostics"),el("p","hint",t.name+" | "+t.kind));
+ const metrics=el("div","metrics");
+ const entries=[["Distinct values",t.distinct],["Missing values",t.missing],["Relationship sample",t.relationship_rows]];
+ if("largest_class_fraction" in t)entries.push(["Largest class share",t.largest_class_fraction==null?"Not assessed":(100*t.largest_class_fraction).toFixed(1)+"%"],["Smallest class count",t.smallest_class_count]);
+ for(const [name,value] of entries){const card=el("div","metric",name);card.append(el("strong","",value==null?"Not assessed":num(value)));metrics.append(card)}host.append(metrics);
+ host.append(el("p","hint",t.interpretation||"Associations are descriptive."));
+ if(!methods.length){host.append(el("p","","No target associations meet the configured requirements."));return}
+ const pick=select(methods.map(m=>[m,m.replaceAll("_"," ")]),methods[0]),minimum=el("input"),query=searchBox("Find feature…"),out=el("div");
+ minimum.type="number";minimum.min=0;minimum.value=0;minimum.step=1;
+ pick.setAttribute("aria-label","Association measure");minimum.setAttribute("aria-label","Minimum paired observations");query.setAttribute("aria-label","Find target feature");
+ host.append(ctrl("Association measure",pick),ctrl("Minimum paired observations",minimum),ctrl("Find target feature",query),out);
+ function render(){
+  out.replaceChildren();const filtered=associations.filter(x=>x.method===pick.value&&x.paired_rows>=Math.max(0,Number(minimum.value)||0)&&x.column.toLowerCase().includes(query.value.toLowerCase())).sort((a,b)=>Math.abs(b.coefficient)-Math.abs(a.coefficient));
+  out.append(el("h3","","Feature associations"),el("p","hint",num(filtered.length)+" matching features; charts show up to 30. Different association measures are not ranked together."));
+  const wrap=frame(),table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody");for(const label of ["Feature","Coefficient","Strength and direction","Paired observations"]){const th=el("th","",label);th.scope="col";hr.append(th)}head.append(hr);
+  for(const x of filtered.slice(0,30)){const row=el("tr"),th=el("th","",x.column),visual=el("td"),svg=chartSvg("svg",{viewBox:"0 0 200 20",width:"100%","aria-hidden":"true"});th.scope="row";const signed=pick.value==="spearman",origin=signed?100:0,end=origin+(signed?95:195)*x.coefficient;svg.append(chartSvg("line",{x1:origin,x2:origin,y1:0,y2:20,stroke:"#737987"}),chartSvg("rect",{x:Math.min(origin,end),y:4,width:Math.abs(end-origin),height:12,fill:x.coefficient<0?"#ad562e":"#50649d"}));visual.append(svg);row.append(th,el("td","",x.coefficient.toFixed(3)),visual,el("td","",num(x.paired_rows)));body.append(row)}
+  table.append(head,body);wrap.append(table);if(filtered.length)out.append(wrap);else out.append(el("p","","No matching associations."));
+  const skipped=t.skipped||[];out.append(el("p","hint",num(skipped.length)+" features skipped by the analytical engine. Reasons remain in the detailed results below."));
+ }
+ pick.addEventListener("change",render);minimum.addEventListener("input",render);query.addEventListener("input",render);render()
+}
+function hydrate(host){host.querySelectorAll("[data-widget]").forEach(n=>{if(n.dataset.ready)return;n.dataset.ready="1";const d=data.widgets[Number(n.dataset.widget)];if(d.kind==="table")tableWidget(n,d);else if(d.kind==="catalogue"||d.kind==="list")catalogue(n,d);else if(d.kind==="target-explorer")targetExplorer(n,d);else if(d.kind==="temporal-explorer")temporalExplorer(n,d);else if(d.kind==="distribution-explorer")distributionExplorer(n,d);else if(d.kind==="pca-explorer")pcaExplorer(n,d);else if(d.kind==="missing-patterns")missingPatterns(n,d);else if(d.kind==="tree")treeWidget(n,d);else if(d.kind==="heatmap")heatmap(n,d);else if(d.kind==="tabs")tabs(n,d);else if(d.kind==="subgroup")subgroup(n,d);else if(d.kind==="pairs"){const pairs=reportPairs(data.widgets[d.source_widget]);const state=saved(d,{});if(!state.table)state.table={kind:"table",columns:["First","Second","Method","Coefficient","Paired rows"],rows:pairs.map(p=>[p.left,p.right,p.method,p.coefficient===null?"N/A":String(p.coefficient),String(p.paired_rows)]),correlation_filters:true};tableWidget(n,state.table)}})}
 const top=el("header","topbar"),brand=el("div","brand",data.title),actions=el("div","actions"),shell=el("div","shell"),side=el("aside","sidebar"),nav=el("nav"),pane=el("main","pane"),mobile=el("div","mobile-nav");
 nav.setAttribute("aria-label","Workspace sections");side.append(el("p","navtitle","WORKSPACE"),nav);
 const all=[{id:"overview",label:"Overview"},...data.panels],mobileSelect=select(all.map(p=>[p.id,p.label]),"overview");mobile.append(ctrl("Section",mobileSelect));
