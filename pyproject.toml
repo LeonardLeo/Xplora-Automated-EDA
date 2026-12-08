@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+name = "xplora-automated-eda"
+version = "0.1.0"
+description = "Xplora exploratory data analysis for tabular data"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["pandas>=2.2,<3", "numpy>=1.26,<3", "scipy>=1.11,<2"]
+
+[project.urls]
+Repository = "https://github.com/LeonardLeo/Xplora-Automated-EDA"
+Documentation = "https://github.com/LeonardLeo/Xplora-Automated-EDA/blob/main/docs/api.md"
+Issues = "https://github.com/LeonardLeo/Xplora-Automated-EDA/issues"
+
+[project.optional-dependencies]
+test = ["pytest>=8,<9"]
+
+[project.scripts]
+xplora-eda = "xplora_eda.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["xplora_eda*"]
+
+[tool.setuptools.package-data]
+xplora_eda = ["assets/*.css", "assets/*.js"]

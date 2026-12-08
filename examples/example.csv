@@ -1,0 +1,6 @@
+region,sales,orders
+North,100,5
+South,200,10
+North,100,5
+West,,7
+East,250,12
