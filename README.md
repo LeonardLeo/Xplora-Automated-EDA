@@ -131,6 +131,7 @@ The combined Xplora [operational-data case](https://github.com/LeonardLeo/Xplora
 
 - [API reference and interpretation](docs/api.md)
 - [Release checklist](docs/release-checklist.md)
+- [Publication procedure](docs/publishing.md)
 - [Xplora parent library](https://github.com/LeonardLeo/Xplora)
 
 Full profiling requires in-memory tabular data. Optional streaming CSV token inspection is not a full streaming EDA engine. Supported runtime dependencies are pandas, NumPy and SciPy. Public package release remains subject to final verification.
