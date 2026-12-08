@@ -50,19 +50,23 @@ The following two views use a generated 96-day test fixture rather than the Wine
 
 [Browser and accessibility verification](https://github.com/LeonardLeo/Xplora-Automated-EDA/actions/runs/48092477819) · [Development implementation](https://github.com/LeonardLeo/Xplora-Automated-EDA/tree/portfolio/csv-profiling)
 
-The library remains unreleased. The separate stress-test suite exercises wide datasets and large result tables.
+The separate stress-test suite exercises wide datasets and large result tables.
 
 
 ## Installation
 
-Python 3.10–3.12 is currently tested. From a checkout of the development branch:
+Install the [published package](https://pypi.org/project/xplora-automated-eda/0.1.0/) from PyPI:
+
+```bash
+python -m pip install xplora-automated-eda
+```
+
+Python 3.10–3.12 is currently tested. To run the tests from a source checkout:
 
 ```bash
 python -m pip install -e ".[test]"
 python -m pytest -q
 ```
-
-Version 0.1.0 is unreleased. The distribution has been built and installed in clean environments; do not install an unrelated package of the same name from a public index.
 
 ## Quickstart
 
@@ -134,7 +138,7 @@ The combined Xplora [operational-data case](https://github.com/LeonardLeo/Xplora
 - [Publication procedure](docs/publishing.md)
 - [Xplora parent library](https://github.com/LeonardLeo/Xplora)
 
-Full profiling requires in-memory tabular data. Optional streaming CSV token inspection is not a full streaming EDA engine. Supported runtime dependencies are pandas, NumPy and SciPy. Public package release remains subject to final verification.
+Full profiling requires in-memory tabular data. Optional streaming CSV token inspection is not a full streaming EDA engine. Supported runtime dependencies are pandas, NumPy and SciPy.
 
 ## Interactive workspace (development)
 
@@ -146,4 +150,4 @@ See [interactive reporting guide](docs/interactive.md) for display controls, lim
 
 ## Licence and citation
 
-The original project software and documentation are available under [Apache 2.0](LICENSE). Third-party datasets and dependencies retain their own terms. See [NOTICE](NOTICE) for attribution and [CITATION.cff](CITATION.cff) for citation details. Version 0.1.0 remains unreleased.
+The original project software and documentation are available under [Apache 2.0](LICENSE). Third-party datasets and dependencies retain their own terms. See [NOTICE](NOTICE) for attribution and [CITATION.cff](CITATION.cff) for citation details.
