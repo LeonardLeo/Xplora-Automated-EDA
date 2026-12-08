@@ -133,7 +133,7 @@ The combined Xplora [operational-data case](https://github.com/LeonardLeo/Xplora
 - [Release checklist](docs/release-checklist.md)
 - [Xplora parent library](https://github.com/LeonardLeo/Xplora)
 
-Full profiling requires in-memory tabular data. Optional streaming CSV token inspection is not a full streaming EDA engine. Supported runtime dependencies are pandas, NumPy and SciPy. The project licence and public release remain subject to maintainer approval.
+Full profiling requires in-memory tabular data. Optional streaming CSV token inspection is not a full streaming EDA engine. Supported runtime dependencies are pandas, NumPy and SciPy. Public package release remains subject to final verification.
 
 ## Interactive workspace (development)
 
@@ -142,3 +142,7 @@ Full profiling requires in-memory tabular data. Optional streaming CSV token ins
 `to_html()` produces the static report. Display controls do not recalculate statistics or expand the analytical sample. The browser suite checks interaction, export, responsive layouts and offline operation at widths of 320, 390, 768 and 1440 pixels.
 
 See [interactive reporting guide](docs/interactive.md) for display controls, limits and export semantics.
+
+## Licence and citation
+
+The original project software and documentation are available under [Apache 2.0](LICENSE). Third-party datasets and dependencies retain their own terms. See [NOTICE](NOTICE) for attribution and [CITATION.cff](CITATION.cff) for citation details. Version 0.1.0 remains unreleased.

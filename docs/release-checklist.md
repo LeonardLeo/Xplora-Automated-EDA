@@ -3,7 +3,7 @@
 - Verify all current commit workflows, including minimum dependencies and platform checks.
 - Compare numerical outputs with reference implementations.
 - Inspect browser screenshots and perform manual keyboard and assistive-technology review.
-- Review runtime licence inventory and bundled notices; approve project licence.
+- Review runtime licence inventory and bundled notices; verify the approved Apache-2.0 licence.
 - Verify package names and ownership; build and install both distributions in a clean environment.
 - Publish only following approval. No automatic publishing from development branches.
 - EDA owns descriptive exploration and report generation; Xplora owns data contracts and preparation; BuildML owns model workflows. Avoid competing implementations of model training.
@@ -26,7 +26,7 @@ The enhanced inventory saves installed notice files, their SHA-256 hashes and me
 
 ### Remaining publication gates
 
-- Select and approve a project licence, then add its text and consistent package metadata. No licence has been chosen by this audit.
+- Apache-2.0 selected by the maintainer on 8 December 2026. The licence text and package metadata are prepared; verify both built distributions and third-party notices before publication.
 - Confirm ownership and availability of the intended PyPI distribution name directly through the maintainer account. Search results alone do not establish name availability.
 - Inspect the enhanced notice inventory and verify installed-wheel report exports and current integration workflows.
 - Verify the final screenshot suite and all public examples against the final accepted revision.
