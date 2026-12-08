@@ -177,7 +177,7 @@ def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None,e
         elif key=="target" and summary.get("target"):
             content=widget({"kind":"target-explorer","data":summary["target"]})+transform(body)
         elif key=="columns" and summary.get("fields"):
-            content=widget({"kind":"distribution-explorer"})+transform(body)
+            content=widget({"kind":"tabs","tabs":[{"label":"Field profiles","html":transform(body)},{"label":"Compare distributions","html":widget({"kind":"distribution-explorer"})}]})
         elif key=="quality" and summary.get("missingness"):
             content=widget({"kind":"missing-patterns","data":summary["missingness"]})+transform(body)
         elif label=="Principal components" and summary.get("pca"):
