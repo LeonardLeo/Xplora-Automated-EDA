@@ -255,3 +255,23 @@
 @media(max-width:760px){#workspace[data-product="eda"] .overview-insights{grid-template-columns:1fr}#workspace[data-product="eda"] .overview-insights .insight-card:nth-child(3){display:block}#workspace .stage-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#workspace .histogram-wrap,#workspace .quartile-wrap{padding:8px}#workspace .histogram-svg,#workspace .quartile-svg{min-height:135px}}
 
 #workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 20px}#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3) h2,#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3)>p{grid-column:1/-1}#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3)>button{grid-column:1/-1;justify-self:start}@media(max-width:760px){#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3){display:block}}
+
+/* Analytical workbench: dense controls, generous plotting space. */
+#workspace[data-product="eda"]{--ink:#182b3c;--muted:#47596c;--accent:#244e83;--line:#cfd9e4;--paper:#fff}
+#workspace[data-product="eda"] .topbar{background:#142b40}
+#workspace[data-product="eda"] .sidebar{background:#eaf0f6;padding-top:18px}
+#workspace[data-product="eda"] .pane{background:#f4f7fa}
+#workspace[data-product="eda"] .pane h1{font:650 clamp(26px,3vw,38px)/1.16 system-ui,sans-serif;letter-spacing:-.04em}
+#workspace[data-product="eda"] .overview-intro{background:white;padding:16px 18px 0;border:1px solid var(--line);border-top:4px solid var(--accent)}
+#workspace[data-product="eda"] .insight-card{border-top:1px solid var(--line);border-radius:8px}
+#workspace[data-product="eda"] .panel{border:0;background:transparent;padding:0}
+#workspace[data-product="eda"] .panel>.widget,#workspace[data-product="eda"] .panel>div>.widget{background:white;border:1px solid var(--line);padding:18px;border-radius:8px}
+#workspace[data-product="eda"] .widget[data-kind="distribution-explorer"],#workspace[data-product="eda"] .widget[data-kind="temporal-explorer"],#workspace[data-product="eda"] .widget[data-kind="target-explorer"],#workspace[data-product="eda"] .widget[data-kind="pca-explorer"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;align-items:end}
+#workspace[data-product="eda"] .widget[data-kind="distribution-explorer"]>*,#workspace[data-product="eda"] .widget[data-kind="temporal-explorer"]>*,#workspace[data-product="eda"] .widget[data-kind="target-explorer"]>*,#workspace[data-product="eda"] .widget[data-kind="pca-explorer"]>*{grid-column:1/-1;min-width:0}
+#workspace[data-product="eda"] .widget[data-kind="distribution-explorer"]>.control,#workspace[data-product="eda"] .widget[data-kind="target-explorer"]>.control{grid-column:auto}
+#workspace[data-product="eda"] .widget[data-kind="temporal-explorer"]>.control,#workspace[data-product="eda"] .widget[data-kind="pca-explorer"]>.control{grid-column:1/-1;max-width:440px}
+#workspace[data-product="eda"] .widget>h3:first-child{margin-top:0}
+#workspace[data-product="eda"] .widget svg[role="img"]{display:block;width:100%;max-width:850px;height:auto}
+#workspace .section-jump{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+#workspace .section-jump button{font-size:12px;background:white}
+@media(max-width:760px){#workspace[data-product="eda"] .widget[data-kind]>.control{grid-column:1/-1}#workspace[data-product="eda"] .panel>.widget,#workspace[data-product="eda"] .panel>div>.widget{padding:12px}#workspace[data-product="eda"] .overview-intro{padding:12px 10px 0}#workspace[data-product="eda"] .panel{padding:0}}
