@@ -4,6 +4,18 @@ Xplora-Automated EDA investigates tabular data locally and produces a structured
 
 Pass a pandas DataFrame or an uncompressed CSV file to `analyse()`. You receive a Python report object with JSON and self-contained HTML exports. No data is changed, uploaded or sent to an external analysis service.
 
+## Interactive workspace preview
+
+The workspace provides a navigable overview, individual field profiles and focused relationship matrices. The captures use an invented 100-row, 202-field stress-test dataset, with 40 missing values concentrated in one field. The test exercises search, pagination, correlation selection, clustering order, CSV export and mobile layouts.
+
+![Development report overview](docs/screenshots/overview-1440.jpg)
+
+[Column profile](docs/screenshots/profile-1440.jpg) · [Correlation matrix](docs/screenshots/relationships-1440.jpg) · [Clustered variables](docs/screenshots/clustered-1440.jpg) · [Mobile view](docs/screenshots/overview-390.jpg)
+
+[Browser verification](https://github.com/LeonardLeo/Xplora-Automated-EDA/actions/runs/48045173429) · [Development branch](https://github.com/LeonardLeo/Xplora-Automated-EDA/tree/portfolio/csv-profiling)
+
+The library is still in development and has not been released.
+
 ## Installation
 
 Python 3.10–3.12 is currently tested. From a checkout of the development branch:
