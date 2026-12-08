@@ -240,7 +240,7 @@ function pcaExplorer(host,d){
  points.forEach(([x,y],i)=>{const dot=chartSvg("circle",{cx:x,cy:y,r:4,fill:"#ad562e"});dot.append(chartSvg("title",{},"Cumulative "+pct(components[i].cumulative_fraction)));chart.append(dot)});
  host.append(chart,el("p","hint","Bars: explained variance. Line: cumulative variance. Component number on horizontal axis."));
  const pick=select(components.map(c=>[c.component,"PC "+c.component]),components[0].component), output=el("div");
- host.append(ctrl("Inspect component",pick),output);
+ pick.setAttribute("aria-label","Inspect component");host.append(ctrl("Inspect component",pick),output);
  function render(){output.replaceChildren();const c=components.find(c=>String(c.component)===pick.value);if(!c)return;const rows=Object.entries(c.weights).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));const wrap=frame(),table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody");for(const label of ["Feature","Signed eigenvector weight","Magnitude"]){const th=el("th","",label);th.scope="col";hr.append(th)}head.append(hr);for(const [name,value] of rows){const tr=el("tr"),th=el("th","",name),td=el("td","",value.toFixed(4)),vis=el("td"),track=el("div","insight-track"),bar=el("div","insight-bar");th.scope="row";bar.style.width=(Math.abs(value)*100)+"%";bar.style.background=value<0?"#ad562e":"#50649d";track.append(bar);vis.append(track);tr.append(th,td,vis);body.append(tr)}table.append(head,body);wrap.append(table);output.append(el("p","hint","Weights describe component directions, not causal effects or feature importance."),wrap)}
  pick.addEventListener("change",render);render();
 }
