@@ -23,3 +23,27 @@ def test_interactive_export_preserves_analysis(tmp_path):
 
 def test_script_safe_json():
     assert "</script>" not in _script_json({"x":"</script>"})
+
+
+def test_missingness_widget_matches_report():
+    report = analyse(pd.DataFrame({"a": [1., None, None, 4.], "b": [None, 2., None, 4.]}))
+    parsed = Parser(report.to_interactive_html())
+    payload = next(n for n in parsed.root.descendants("script") if n.attrs.get("id") == "report-data")
+    widgets = json.loads("".join(payload.children))["widgets"]
+    matrix = next(w for w in widgets if w["kind"] == "missing-patterns")
+    assert matrix["data"] == report.to_dict()["missingness"]
+    assert matrix["data"]["sample_rows"] == 4
+
+
+def test_pca_widget_preserves_computed_weights():
+    from xplora_eda.multivariate import principal_components
+    from xplora_eda.interactive import render_workspace
+    frame = pd.DataFrame({"a": [1., 2., 3., 4.], "b": [2., 4., 6., 8.]})
+    pca = principal_components(frame, ["a", "b"])
+    static = '<html><head><style></style></head><body><main><section><h2>Principal components</h2><p>Results</p></section></main></body></html>'
+    html = render_workspace(static, title="EDA", subtitle="Test", metrics=[], summary={"pca": pca})
+    parsed = Parser(html)
+    payload = next(n for n in parsed.root.descendants("script") if n.attrs.get("id") == "report-data")
+    widget = next(w for w in json.loads("".join(payload.children))["widgets"] if w["kind"] == "pca-explorer")
+    assert widget["data"] == pca
+    assert abs(widget["data"]["components"][0]["explained_variance_fraction"] - 1.) < 1e-9
