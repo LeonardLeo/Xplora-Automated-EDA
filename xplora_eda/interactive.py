@@ -174,6 +174,8 @@ def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None,e
             content='<p class="muted">Only computed relationships are available. Change analytical coverage in Python, not in the display.</p>'+widget({"kind":"tabs","tabs":[{"label":"Correlation matrix","html":matrix},{"label":"Pair results","html":pairs}]})
         elif key=="quality" and summary.get("missingness"):
             content=widget({"kind":"missing-patterns","data":summary["missingness"]})+transform(body)
+        elif label=="Principal components" and summary.get("pca"):
+            content=widget({"kind":"pca-explorer","data":summary["pca"]})+transform(body)
         elif label=="Subgroup exploration" and summary.get("subgroups"):
             content=widget({"kind":"subgroup","data":summary["subgroups"]})
         else:
