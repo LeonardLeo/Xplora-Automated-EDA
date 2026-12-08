@@ -1,6 +1,7 @@
 (()=>{"use strict";
 const data=JSON.parse(document.getElementById("report-data").textContent);
 const root=document.getElementById("workspace");
+const readiness=data.title.includes("Readiness");root.dataset.product=readiness?"readiness":"eda";
 let complete=null;
 function reportPairs(d){if(d.pair_source==="correlations"){if(complete===null)complete=JSON.parse(document.getElementById("complete-report").textContent);return complete.correlations}return d.pairs??[]}
 // Report-local state; never stored in browser storage.
@@ -74,7 +75,7 @@ function tableWidget(host,d){
   box.classList.remove("card-frame");const table=el("table"),head=el("thead"),tr=el("tr"),body=el("tbody");
   cols.forEach(i=>{const th=el("th");th.scope="col";if(sort===i)th.setAttribute("aria-sort",dir===1?"ascending":"descending");th.append(btn(d.columns[i]+(sort===i?(dir===1?" ↑":" ↓"):""),()=>{dir=sort===i?-dir:1;sort=i;sortBy.value=String(i);direction.value=String(dir);state.page=1;render()}));tr.append(th)});
   head.append(tr);table.append(head,body);
-  filtered.slice(start,start+state.size).forEach(r=>{const row=el("tr");cols.forEach(i=>{const cell=el("td","",r[i]);cell.title=r[i];row.append(cell)});body.append(row)});
+  filtered.slice(start,start+state.size).forEach(r=>{const row=el("tr");cols.forEach(i=>{const cell=el("td","",r[i]);cell.title=r[i];if(d.columns[i]==="Outcome"){cell.classList.add("outcome-cell");cell.dataset.outcome=r[i].toLowerCase()}row.append(cell)});body.append(row)});
   box.replaceChildren(table);if(!filtered.length)box.append(el("p","empty","No rows match your search."));
  }
  q.addEventListener("input",()=>{state.page=1;render()});sizes.addEventListener("change",()=>{state.size=Number(sizes.value);state.page=1;render()});[method,minStrength,minSupport].forEach(n=>n.addEventListener("change",()=>{state.page=1;render()}));render();
@@ -198,9 +199,20 @@ const all=[{id:"overview",label:"Overview"},...data.panels],mobileSelect=select(
 const focus=btn("Focus view",()=>{const on=shell.classList.toggle("focus");focus.textContent=on?"Exit focus":"Focus view";focus.setAttribute("aria-pressed",String(on))});focus.className="focus-btn";focus.setAttribute("aria-pressed","false");
 actions.append(focus,btn("Export JSON",()=>download("xplora-report.json",document.getElementById("complete-report").textContent,"application/json")));
 top.append(brand,el("span","topnote","Offline analytical workspace"),actions);shell.append(side,pane);root.append(top,mobile,shell);
-const buttons=new Map();all.forEach(p=>{const b=btn(p.label,()=>show(p.id));buttons.set(p.id,b);nav.append(b)});
+const buttons=new Map();
+const groups=readiness?[["Review",["overview","rules","priorities","impact"]],["Decision record",["audit","evidence","proposals","treatments","approvals"]],["Reference",[]]]:[["Inspect",["overview","quality","columns","relationships"]],["Investigate",["target","subgroups","missingness","pca"]],["Reference",[]]];
+const used=new Set();
+for(const [label,ids] of groups){const items=label==="Reference"?all.filter(p=>!used.has(p.id)):all.filter(p=>ids.includes(p.id)&&!used.has(p.id));if(!items.length)continue;nav.append(el("div","nav-group",label));for(const p of items){used.add(p.id);const b=btn(p.label,()=>show(p.id));buttons.set(p.id,b);nav.append(b)}}
+function insightCard(item){const card=el("section","insight-card");card.append(el("h2","",item.title),el("p","hint",item.description));const rows=item.rows||[];
+if(rows.length&&((readiness&&item.panel==="rules")||(!readiness&&item.panel==="columns"))){const band=el("div","composition-band");band.setAttribute("aria-hidden","true");rows.forEach((r,i)=>{const segment=el("span","segment segment-"+i);segment.style.flexBasis=(Math.max(0,Math.min(1,r.fraction||0))*100)+"%";band.append(segment)});card.append(band)}
+for(const [i,r] of rows.entries()){const line=el("div","insight-line"),label=el("div","insight-label");label.append(el("span","",r.label),el("strong","",r.value));line.append(label);if(r.fraction!==null&&r.fraction!==undefined){const track=el("div","insight-track"),bar=el("div","insight-bar");bar.style.width=(Math.min(1,Math.max(0,r.fraction))*100)+"%";if(readiness&&item.panel==="rules")bar.classList.add("outcome-"+i);track.append(bar);line.append(track)}card.append(line)}
+if(item.panel&&all.some(p=>p.id===item.panel))card.append(btn("Inspect results ›",()=>show(item.panel)));return card}
+function overviewPane(){const hero=el("div","overview-intro"),copy=el("div","intro-copy");copy.append(el("p","eyebrow",readiness?"DATA ASSURANCE / DECISION RECORD":"DATA INVESTIGATION / PROFILE"),el("p","purpose",data.subtitle));hero.append(copy);const metrics=el("div","metrics");for(const [i,m] of data.metrics.entries()){const n=el("div","metric",m.label);n.append(el("strong","",num(m.value)));if(readiness&&i===0){n.classList.add("status-metric");n.dataset.status=String(m.value).toLowerCase().replaceAll(" ","-")}metrics.append(n)}hero.append(metrics);pane.append(hero);
+if(data.overview?.length){const insights=el("div","overview-insights");data.overview.forEach(item=>insights.append(insightCard(item)));pane.append(insights)}
+const panel=el("section","overview-directory");panel.append(el("h2","","Investigate your results"),el("p","hint","Open a section to examine the underlying evidence."));const grid=el("div","shortcut-grid");data.panels.forEach((x,i)=>{const b=btn("",()=>show(x.id));b.append(el("span","section-index",String(i+1).padStart(2,"0")),el("span","section-label",x.label+" ›"));grid.append(b)});panel.append(grid);pane.append(panel)}
+
 function show(id){const p=all.find(x=>x.id===id)||all[0];mobileSelect.value=p.id;buttons.forEach((b,k)=>{if(k===p.id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});pane.replaceChildren(el("div","crumb","Workspace / "+p.label));const heading=el("h1","",p.label);heading.tabIndex=-1;pane.append(heading);
- if(p.id==="overview"){pane.append(el("p","muted",data.subtitle));const metrics=el("div","metrics");data.metrics.forEach(m=>{const n=el("div","metric",m.label);n.append(el("strong","",num(m.value)));metrics.append(n)});pane.append(metrics);if(data.overview?.length){const insights=el("div","overview-insights");data.overview.forEach(item=>{const card=el("section","insight-card");card.append(el("h2","",item.title),el("p","hint",item.description));if(item.rows?.length){item.rows.forEach(r=>{const line=el("div","insight-line"),label=el("div","insight-label");label.append(el("span","",r.label),el("strong","",r.value));line.append(label);if(r.fraction!==null&&r.fraction!==undefined){const track=el("div","insight-track"),bar=el("div","insight-bar");bar.style.width=(Math.min(1,Math.max(0,r.fraction))*100)+"%";track.append(bar);line.append(track)}card.append(line)})}if(item.panel&&all.some(p=>p.id===item.panel))card.append(btn("Inspect results ›",()=>show(item.panel)));insights.append(card)});pane.append(insights)}const panel=el("div","panel");panel.append(el("h2","","Investigate your results"),el("p","hint","Choose a section to inspect the evidence. Only the active section is rendered."));const grid=el("div","shortcut-grid");data.panels.forEach(x=>grid.append(btn(x.label+" ›",()=>show(x.id))));panel.append(grid);pane.append(panel)}
+ if(p.id==="overview"){overviewPane()}
  else{const panel=el("div","panel");panel.innerHTML=p.html;pane.append(panel);hydrate(panel)}
  pane.scrollTop=0;if(window.innerWidth<=760)window.scrollTo(0,0);heading.focus({preventScroll:true});
 }

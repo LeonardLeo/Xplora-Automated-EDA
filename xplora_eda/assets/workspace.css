@@ -146,3 +146,84 @@
 
 #workspace .group-chart{background:#f6f9fb;border:1px solid var(--line);border-radius:9px;padding:12px 16px;margin:0 0 16px}
 #workspace .group-chart h3{margin:0 0 10px}
+
+/* Product-specific report systems. Preserve the keyboard, pagination and responsive contracts. */
+#workspace{--ink:#22242b;--muted:#575c66;--line:#dddcd8;--accent:#344f87;--paper:#fffdf8;font:14px/1.55 system-ui,sans-serif}
+#workspace[data-product="eda"]{--accent:#394d89;--ink:#272c3a;--muted:#525b6b;--line:#dddde6;--paper:#fff}
+#workspace[data-product="readiness"]{--accent:#a34c2f;--ink:#262a30;--muted:#5b5c62;--line:#dfdbd4;--paper:#fffdf8}
+#workspace .topbar{height:58px;background:#252e43;box-shadow:none;padding:0 26px;gap:14px}
+#workspace[data-product="readiness"] .topbar{background:#24272e;border-bottom:3px solid #b7653e}
+#workspace .brand{font-size:17px;letter-spacing:.01em;font-weight:700}
+#workspace .topnote{color:#dce1ec;font-size:11px;letter-spacing:.04em}
+#workspace .topbar button{border:1px solid #77849b;border-radius:4px;background:transparent;font-size:12px}
+#workspace .shell{height:calc(100dvh - 58px);grid-template-columns:214px minmax(0,1fr)}
+#workspace .sidebar{padding:24px 10px;background:#f7f6f3;border-right:1px solid var(--line)}
+#workspace[data-product="eda"] .sidebar{background:#f1f0f6}
+#workspace[data-product="readiness"] .sidebar{background:#292c33;color:#f0ede8;border-right:0}
+#workspace .sidebar .navtitle{letter-spacing:.16em;font-size:10px;color:var(--muted);margin:0 10px 14px}
+#workspace[data-product="readiness"] .sidebar .navtitle{color:#c9c6c0}
+#workspace .nav-group{padding:14px 10px 5px;font-size:10px;letter-spacing:.13em;text-transform:uppercase;font-weight:750;color:var(--muted)}
+#workspace[data-product="readiness"] .nav-group{color:#c9c6c0}
+#workspace .sidebar button{background:transparent;border-radius:3px;min-height:35px;font-size:13px;padding:7px 10px}
+#workspace[data-product="eda"] .sidebar button[aria-current="page"]{background:#e0e2f1;color:#303e72;box-shadow:inset 3px 0 #394d89}
+#workspace[data-product="readiness"] .sidebar button[aria-current="page"]{background:#48413e;color:#fff;box-shadow:inset 3px 0 #e3a16b}
+#workspace[data-product="readiness"] .sidebar button:hover{background:#48413e}
+#workspace[data-product="readiness"] .sidebar :focus-visible{outline-color:#e4b18d}
+#workspace .pane{padding:23px clamp(18px,3vw,42px) 36px;background:#f6f5f2}
+#workspace[data-product="eda"] .pane{background:#f7f7fa}
+#workspace .crumb{font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+#workspace .pane h1{font:normal clamp(30px,3.3vw,46px)/1.1 Georgia,serif;letter-spacing:-.045em;margin:8px 0 17px;color:var(--ink)}
+#workspace .pane h2{font-size:17px;letter-spacing:-.015em}
+#workspace .panel,#workspace .insight-card,#workspace .detailview{border-radius:3px;box-shadow:none;border:1px solid var(--line);background:var(--paper)}
+#workspace .overview-intro{border-top:3px solid var(--ink);border-bottom:1px solid var(--line);padding:13px 0 0;margin-bottom:21px}
+#workspace .intro-copy{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+#workspace .eyebrow{font-size:10px;letter-spacing:.13em;color:var(--accent);font-weight:750;margin:0}
+#workspace .purpose{font-size:13px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+#workspace .metrics{gap:0;background:none;border-top:1px solid var(--line);margin:15px 0 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+#workspace[data-product="readiness"] .metrics{grid-template-columns:repeat(6,minmax(0,1fr))}
+#workspace .metric{border:0;border-radius:0;border-right:1px solid var(--line);background:transparent;padding:12px 14px;min-width:0;font-size:12px}
+#workspace .metric:last-child{border-right:0}
+#workspace .metric strong{font:600 clamp(21px,2.7vw,34px)/1.18 system-ui,sans-serif;letter-spacing:-.05em;margin-top:8px;font-variant-numeric:tabular-nums}
+#workspace .status-metric strong{font:normal clamp(21px,2.6vw,33px)/1.2 Georgia,serif}
+#workspace .status-metric[data-status="blocked"] strong{color:#a13f2b}
+#workspace .status-metric[data-status="passed"] strong{color:#286047}
+#workspace .status-metric[data-status*="required"] strong{color:#89521b}
+#workspace .overview-insights{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-bottom:24px}
+#workspace .insight-card{padding:18px 20px;border-top:3px solid var(--accent)}
+#workspace .insight-card h2{font-size:19px;margin:0 0 7px}
+#workspace .composition-band{height:16px;display:flex;overflow:hidden;gap:2px;margin:17px 0 15px;background:#efede8}
+#workspace .segment{height:100%;min-width:0;background:#526ba4}
+#workspace .segment-1{background:#d08d4b}#workspace .segment-2{background:#858391}#workspace .segment-3{background:#a16c9d}
+#workspace[data-product="readiness"] .segment-0{background:#547662}
+#workspace[data-product="readiness"] .segment-1{background:#ad5037}
+#workspace[data-product="readiness"] .segment-2{background:#d6a75e}
+#workspace .insight-track{height:9px;background:#e9e7e5;border-radius:0}
+#workspace .insight-bar{background:var(--accent);border-radius:0}
+#workspace .insight-bar.outcome-0{background:#547662}#workspace .insight-bar.outcome-1{background:#ad5037}#workspace .insight-bar.outcome-2{background:#c48c45}
+#workspace .insight-card>button{color:var(--accent);border-color:var(--line);border-radius:3px;background:transparent}
+#workspace .overview-directory{background:transparent;padding:0;margin:0;border:0;box-shadow:none}
+#workspace .overview-directory h2{margin:0 0 6px;font-size:19px}
+#workspace .shortcut-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin-top:12px;border-top:1px solid var(--line)}
+#workspace .shortcut-grid button{display:flex;align-items:center;gap:12px;min-height:48px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 4px;text-align:left}
+#workspace .section-index{font-size:11px;color:var(--accent);font-weight:750;font-variant-numeric:tabular-nums}
+#workspace .section-label{overflow-wrap:anywhere;font-size:13px}
+#workspace button,#workspace input,#workspace select{border-radius:4px;border-color:#a7a9af}
+#workspace button:hover:not(:disabled){background:#e9e8ee}
+#workspace :focus-visible{outline-color:var(--accent)}
+#workspace .tabbar button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white}
+#workspace .table-frame{border-radius:3px}
+#workspace th{background:#f0efed;color:var(--ink)}
+#workspace th:first-child{background:#f0efed}
+#workspace td,#workspace th{padding:9px 10px}
+#workspace .outcome-cell{font-weight:750}
+#workspace .outcome-cell[data-outcome=fail]{color:#a13f2b}
+#workspace .outcome-cell[data-outcome=pass]{color:#286047}
+#workspace .catalogue{gap:0;border-top:1px solid var(--line)}
+#workspace .catalogue button{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;min-height:45px}
+#workspace .catalogue button[aria-expanded=true]{background:#ebeaf2;border-color:var(--line)}
+#workspace .heat-grid th:not(:first-child){font-size:11px;min-width:100px;word-break:normal;overflow-wrap:anywhere}
+#workspace .heat-grid th:first-child{min-width:126px}
+#workspace .group-chart{border-radius:3px;background:#f5f4f8}
+@media(max-width:1000px){#workspace[data-product="readiness"] .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}#workspace .metric{border-bottom:1px solid var(--line)}}
+@media(max-width:760px){#workspace .topbar{min-height:56px;height:auto;padding:9px 12px;gap:5px}#workspace .brand{font-size:14px}#workspace .shell,#workspace .shell.focus{height:auto}#workspace .pane{padding:16px 12px 26px}#workspace .intro-copy{display:block}#workspace .purpose{margin-top:5px}#workspace .metrics,#workspace[data-product="readiness"] .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#workspace .metric{padding:10px}#workspace .overview-insights{grid-template-columns:1fr;gap:10px}#workspace .insight-card{padding:14px}#workspace .shortcut-grid{grid-template-columns:1fr}#workspace .heat-grid th:not(:first-child){min-width:75px}#workspace .heat-grid th:first-child{min-width:98px}}
+@media print{#workspace .shell{height:auto}}
