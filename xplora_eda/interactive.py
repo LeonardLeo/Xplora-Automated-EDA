@@ -172,6 +172,8 @@ def render_workspace(static_html,*,title,subtitle,metrics,summary,heatmap=None,e
             matrix=widget({"kind":"heatmap","columns":heatmap["columns"],"methods":heatmap["methods"],"pair_source":"correlations"})
             pairs=widget({"kind":"pairs","source_widget":len(widgets)-1})
             content='<p class="muted">Only computed relationships are available. Change analytical coverage in Python, not in the display.</p>'+widget({"kind":"tabs","tabs":[{"label":"Correlation matrix","html":matrix},{"label":"Pair results","html":pairs}]})
+        elif key=="quality" and summary.get("missingness"):
+            content=widget({"kind":"missing-patterns","data":summary["missingness"]})+transform(body)
         elif label=="Subgroup exploration" and summary.get("subgroups"):
             content=widget({"kind":"subgroup","data":summary["subgroups"]})
         else:
