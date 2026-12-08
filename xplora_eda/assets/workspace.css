@@ -227,3 +227,29 @@
 @media(max-width:1000px){#workspace[data-product="readiness"] .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}#workspace .metric{border-bottom:1px solid var(--line)}}
 @media(max-width:760px){#workspace .topbar{min-height:56px;height:auto;padding:9px 12px;gap:5px}#workspace .brand{font-size:14px}#workspace .shell,#workspace .shell.focus{height:auto}#workspace .pane{padding:16px 12px 26px}#workspace .intro-copy{display:block}#workspace .purpose{margin-top:5px}#workspace .metrics,#workspace[data-product="readiness"] .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#workspace .metric{padding:10px}#workspace .overview-insights{grid-template-columns:1fr;gap:10px}#workspace .insight-card{padding:14px}#workspace .shortcut-grid{grid-template-columns:1fr}#workspace .heat-grid th:not(:first-child){min-width:75px}#workspace .heat-grid th:first-child{min-width:98px}}
 @media print{#workspace .shell{height:auto}}
+
+#workspace .clean-profile{border-left:3px solid #556b93;background:#f2f3f9;padding:16px;margin:18px 0 12px}#workspace .clean-profile strong{font-size:21px;font-weight:650;letter-spacing:-.03em}#workspace .clean-profile p{margin:5px 0 0}
+#workspace[data-product="eda"] .overview-insights{grid-template-columns:repeat(2,minmax(0,1fr))}
+#workspace[data-product="eda"] .overview-insights .insight-card:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+#workspace[data-product="eda"] .overview-insights .insight-card:nth-child(3) h2,#workspace[data-product="eda"] .overview-insights .insight-card:nth-child(3)>p{grid-column:1/-1}
+#workspace[data-product="eda"] .overview-insights .insight-card:nth-child(3)>button{justify-self:start;grid-column:1/-1}
+#workspace .insight-line[data-direction=negative] .insight-bar{background:#ad613c}
+#workspace .insight-line[data-direction=positive] .insight-bar{background:#4d6299}
+#workspace .histogram-wrap,#workspace .quartile-wrap{padding:16px 18px;background:#fff;border:1px solid var(--line);margin:8px 0 16px}
+#workspace .histogram-svg,#workspace .quartile-svg{width:100%;display:block;max-height:320px}
+#workspace .chart-grid{stroke:#dddde6;stroke-width:1}
+#workspace .axis-label,#workspace .bin-label{font:11px system-ui,sans-serif;fill:#535a6a}
+#workspace .bin-label{font-weight:600;fill:#303b60}
+#workspace .histogram-bin{fill:#526ba4}#workspace .histogram-bin:hover{fill:#ad613c}
+#workspace .chart-header{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+#workspace .chart-header h4{font-size:16px;margin:0}
+#workspace .chart-data{border-top:1px solid var(--line);padding-top:8px;margin-top:12px}#workspace .chart-data summary{cursor:pointer;font-weight:600}
+#workspace .stage-trail{margin:0 0 20px;background:transparent;border:0;padding:0;box-shadow:none}
+#workspace .stage-trail h2{margin:0 0 10px}
+#workspace .stage-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#workspace .stage-step{padding:11px 8px;border-top:3px solid #cbc7c1;background:#eeece8;min-width:0}
+#workspace .stage-step[data-recorded=true]{border-top-color:#ad6545;background:#fffdf8}
+#workspace .stage-step strong,#workspace .stage-step .hint{display:block;overflow-wrap:anywhere}
+#workspace .stage-no{color:var(--muted);font-size:10px;font-weight:700}
+#workspace .stage-step .hint{font-size:11px}
+@media(max-width:760px){#workspace[data-product="eda"] .overview-insights{grid-template-columns:1fr}#workspace[data-product="eda"] .overview-insights .insight-card:nth-child(3){display:block}#workspace .stage-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#workspace .histogram-wrap,#workspace .quartile-wrap{padding:8px}#workspace .histogram-svg,#workspace .quartile-svg{min-height:135px}}

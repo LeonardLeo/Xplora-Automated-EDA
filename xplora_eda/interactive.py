@@ -211,5 +211,13 @@ def eda_workspace(summary,static_html):
         kind=info["kind"];kinds[kind]=kinds.get(kind,0)+1
     overview=[{"title":"Missingness hotspots","description":"Highest observed missing proportions (up to five fields)." if rows else "No missing values in the profiled fields.","rows":rows,"panel":"quality"},
               {"title":"Field composition","description":"Observed field types across this report.","rows":[{"label":k,"value":str(v),"fraction":v/summary["columns"] if summary["columns"] else 0} for k,v in sorted(kinds.items(),key=lambda p:-p[1])],"panel":"columns"}]
+    pairs = [p for p in summary["correlations"] if p["method"] == "pearson" and p["coefficient"] is not None]
+    strongest = sorted(pairs, key=lambda p: -abs(p["coefficient"]))[:4]
+    if strongest:
+        overview.append({"title":"Strongest Pearson relationships",
+                         "description":"Largest absolute computed coefficients; descriptive association only.",
+                         "panel":"relationships",
+                         "rows":[{"label":f'{p["left"]} / {p["right"]}',"value":f'{p["coefficient"]:+.3f} · {p["paired_rows"]:,} pairs',
+                                  "fraction":abs(p["coefficient"]),"direction":"positive" if p["coefficient"]>=0 else "negative"} for p in strongest]})
     return render_workspace(static_html,title="Xplora · Automated EDA",subtitle="Explore, investigate and understand your data",metrics=metrics,
                             summary=summary,overview=overview,heatmap={"columns":summary["correlation_columns"],"pairs":summary["correlations"],"methods":summary["settings"]["methods"]})
