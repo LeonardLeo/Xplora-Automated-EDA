@@ -24,11 +24,31 @@ The example report uses the 178 observations and 13 measured features in the [UC
 
 ![Cultivar medians and interquartile ranges on a shared measurement scale](docs/screenshots/subgroups.jpg)
 
+### Distribution exploration
+
+![Distribution explorer with searchable field and frequency controls](docs/screenshots/distribution-explorer.jpg)
+
+### Target analysis
+
+![Target coverage and method-specific feature associations](docs/screenshots/target.jpg)
+
+### Principal components
+
+![Explained variance and selectable component weights](docs/screenshots/pca.jpg)
+
+### Temporal diagnostics and missingness
+
+The following two views use a generated 96-day test fixture rather than the Wine dataset, with a known weekly cycle and deliberately missing readings.
+
+![Elapsed-time diagnostics and seasonal phase medians](docs/screenshots/temporal.jpg)
+
+![Aggregate missingness pattern matrix](docs/screenshots/missingness.jpg)
+
 ### Mobile workspace
 
 <img src="docs/screenshots/mobile.jpg" alt="Responsive EDA overview on a narrow screen" width="390">
 
-[Browser and accessibility verification](https://github.com/LeonardLeo/Xplora-Automated-EDA/actions/runs/48085298454) · [Development implementation](https://github.com/LeonardLeo/Xplora-Automated-EDA/tree/portfolio/csv-profiling)
+[Browser and accessibility verification](https://github.com/LeonardLeo/Xplora-Automated-EDA/actions/runs/48092477819) · [Development implementation](https://github.com/LeonardLeo/Xplora-Automated-EDA/tree/portfolio/csv-profiling)
 
 The library remains unreleased. The separate stress-test suite exercises wide datasets and large result tables.
 
