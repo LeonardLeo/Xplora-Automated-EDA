@@ -56,13 +56,15 @@ def main():
                 else:
                     page.locator(".sidebar").get_by_role("button",name=name,exact=True).click()
             nav("Column profiles")
+            page.get_by_role("button",name="Compare distributions",exact=True).click()
+            assert page.locator(".catalogue").count()==0
             page.get_by_role("searchbox",name="Find field").fill("measurement_199")
             page.get_by_label("Field",exact=True).select_option(label="measurement_199")
             assert page.get_by_role("img",name="Distribution of measurement_199").is_visible()
             page.get_by_label("Measure",exact=True).select_option("share")
             page.screenshot(path=str(out/f"distribution-explorer-{width}.png"))
-            page.get_by_role("searchbox",name="Find field").fill("")
-            page.get_by_label("Field",exact=True).select_option(label="measurement_000")
+            page.get_by_role("button",name="Field profiles",exact=True).click()
+            assert page.locator('[data-kind="distribution-explorer"]').count()==0
             assert page.locator(".catalogue > button").count()==(5 if width<=760 else 10)
             page.screenshot(path=str(out/f"catalogue-{width}.png"))
             page.get_by_label("Data type").select_option("categorical")
