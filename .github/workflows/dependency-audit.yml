@@ -28,3 +28,4 @@ jobs:
             runtime-requirements.txt
             dependency-audit.json
             dependency-licenses.json
+            dependency-notices/
