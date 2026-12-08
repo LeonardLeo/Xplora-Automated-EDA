@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     assert "178" in page.locator(".metrics").inner_text()
     capture(page,"overview")
     def nav(label):page.locator(".sidebar").get_by_role("button",name=label,exact=True).click()
-    nav("Column profiles");page.get_by_role("searchbox").fill("alcohol");page.locator(".catalogue > button").first.click()
+    nav("Column profiles");page.get_by_role("searchbox",name="Search",exact=True).fill("alcohol");page.locator(".catalogue > button").first.click()
     page.get_by_role("button",name="Distribution",exact=True).click();assert page.locator(".histogram-svg rect.histogram-bin").count() == 12;capture(page,"distribution")
     nav("Numeric relationships");capture(page,"relationships")
     nav("Subgroup exploration");assert page.locator(".quartile-svg circle").count()==3;capture(page,"subgroups")
